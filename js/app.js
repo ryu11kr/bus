@@ -105,11 +105,24 @@ function initApp() {
       window.busRoutes.path(initialRoute)
     );
     activeLinkShareToken = String(initialRoute.token);
+  } else if (initialRoute.view === "stop" && initialRoute.id) {
+    history.replaceState(
+      { busRoute: busRouteHistoryState(initialRoute) },
+      "",
+      window.busRoutes.path(initialRoute)
+    );
+  } else if (initialRoute.view === "share") {
+    history.replaceState(
+      { busRoute: busRouteHistoryState(initialRoute) },
+      "",
+      window.busRoutes.path(initialRoute)
+    );
   } else {
     history.replaceState({ busRoute: { view: "list" } }, "", "/");
     commitBusRoute(initialRoute, { replace: false });
   }
   busRouteSync = true;
+  syncHomeIntroForCurrentView();
   updateInstallButtonVisibility();
 }
 
@@ -1894,6 +1907,7 @@ function showListView(opts = {}) {
   document.querySelector("#view-detail")?.setAttribute("hidden", "");
   document.querySelector("#view-app-share")?.setAttribute("hidden", "");
   renderStopList();
+  syncHomeIntroForCurrentView();
   if (!opts.skipRoute) {
     commitBusRoute({ view: "list" }, { replace: Boolean(opts.replaceRoute) });
   }
@@ -1904,6 +1918,7 @@ function showDetailView() {
   document.querySelector("#view-list")?.setAttribute("hidden", "");
   document.querySelector("#view-app-share")?.setAttribute("hidden", "");
   document.querySelector("#view-detail")?.removeAttribute("hidden");
+  syncHomeIntroForCurrentView();
 }
 
 function getAppPublicShareUrl() {
@@ -1950,6 +1965,7 @@ function showAppShareView(opts = {}) {
   document.querySelector("#view-list")?.setAttribute("hidden", "");
   document.querySelector("#view-detail")?.setAttribute("hidden", "");
   document.querySelector("#view-app-share")?.removeAttribute("hidden");
+  syncHomeIntroForCurrentView();
   renderAppSharePage();
   window.scrollTo({ top: 0, behavior: "smooth" });
   if (!opts.skipRoute) {
@@ -1988,6 +2004,20 @@ function updateHomeIntroChrome() {
   const hasStops = busStops.length > 0;
   if (lede) lede.hidden = hasStops;
   if (divider) divider.hidden = !hasStops;
+}
+
+/** 목록(메인)만 상단 안내 박스 노출 — 뷰·공유 등 서브화면에서는 숨김 */
+function syncHomeIntroForCurrentView() {
+  const list = document.querySelector("#view-list");
+  const onHomeList = list && !list.hasAttribute("hidden");
+  const lede = document.querySelector("#app-lede");
+  const divider = document.querySelector("#app-home-divider");
+  if (!onHomeList) {
+    if (lede) lede.hidden = true;
+    if (divider) divider.hidden = true;
+    return;
+  }
+  updateHomeIntroChrome();
 }
 
 function notifyBusStopsChanged() {

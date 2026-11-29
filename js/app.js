@@ -2116,7 +2116,7 @@ function renderStopDetailForStop(stop, opts = {}) {
       } else {
         const registeredTitle = document.createElement("p");
         registeredTitle.className = "detail-photo-card-registered-title";
-        registeredTitle.textContent = "사진 등록날짜";
+        registeredTitle.textContent = "사진 등록날짜 : ";
         const dateEl = document.createElement("time");
         dateEl.className = "detail-photo-card-date";
         dateEl.dateTime = registeredAt;
@@ -2149,12 +2149,12 @@ function renderStopDetailForStop(stop, opts = {}) {
         }
         const hint = document.createElement("p");
         hint.className = "detail-photo-card-hint detail-photo-card-hint--share";
-        hint.textContent = "사진을 눌렀다 떼면 크게 볼 수 있습니다.";
+        hint.textContent = "사진을 눌렀다 떼면 크게 볼 수 있습니다";
         li.append(hint);
       } else if (!readOnly) {
         const hint = document.createElement("p");
         hint.className = "detail-photo-card-hint";
-        hint.textContent = "사진을 눌렀다 떼면 크게 볼 수 있습니다.";
+        hint.textContent = "사진을 눌렀다 떼면 크게 볼 수 있습니다";
 
         const actions = document.createElement("div");
         actions.className = "detail-photo-card-actions";

@@ -1,7 +1,7 @@
 {
     "id":  "https://bus.uxpwa.com/",
-    "name":  "버스시간표",
-    "short_name":  "버스시간표",
+    "name":  "버스첩",
+    "short_name":  "버스첩",
     "description":  "정류장 버시간표 사진 등록·저장·확대. 정류장 이름 사용자 지정, 카메라·앨범 사진 등록, , 오프라인사용, 선택적 구글 백업.",
     "lang":  "ko",
     "dir":  "ltr",

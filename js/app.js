@@ -554,6 +554,8 @@ function bindSamsungPinchGuard() {
 }
 
 let photoViewerScrollLockY = 0;
+/** 크게보기 열 때 pushState — 뒤로가기는 뷰어만 닫고 상세(뷰) 화면 유지 */
+let photoViewerHistoryPushed = false;
 
 let busFormModalScrollLockY = 0;
 let busFormModalScrollLockBound = false;
@@ -833,6 +835,7 @@ function bindPhotoViewer() {
     const onReady = () => {
       lockPageForPhotoViewer();
       if (typeof dialog.showModal === "function") dialog.showModal();
+      pushPhotoViewerHistoryEntry();
       layoutAfterViewerOpen();
     };
     img.onload = () => onReady();
@@ -846,7 +849,19 @@ function bindPhotoViewer() {
   }
 
   function closePhotoViewer() {
+    const syncHistory = photoViewerHistoryPushed;
+    if (syncHistory) photoViewerHistoryPushed = false;
     dialog.close();
+    if (syncHistory) {
+      busRouteSync = false;
+      try {
+        history.back();
+      } catch (err) {
+        console.error(err);
+      }
+      busRouteSync = true;
+      restorePhotoViewerPageScroll();
+    }
   }
 
   const blockNativeImageDrag = (e) => {
@@ -864,6 +879,11 @@ function bindPhotoViewer() {
   btnFit?.addEventListener("click", setZoomFit);
   btnZoomIn?.addEventListener("click", zoomInStep);
   btnZoomOut?.addEventListener("click", zoomOutStep);
+
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    closePhotoViewer();
+  });
 
   dialog.addEventListener("close", () => {
     img.onload = null;
@@ -1446,6 +1466,11 @@ function collapseListPanelDetails() {
   });
 }
 
+function collapseDetailPanelDetails() {
+  const stopManage = document.querySelector("#detail-stop-manage");
+  if (stopManage) stopManage.open = false;
+}
+
 function busRouteHistoryState(route) {
   if (!route || route.view === "list") return { view: "list" };
   if (route.view === "link" && route.token) {
@@ -1458,6 +1483,7 @@ function busRouteHistoryState(route) {
       linkToken: String(route.linkToken || ""),
     };
   }
+  if (route.view === "share") return { view: "share" };
   return { view: "list" };
 }
 
@@ -1488,16 +1514,80 @@ function commitBusRoute(route, { replace = false } = {}) {
   }
 }
 
+function pushPhotoViewerHistoryEntry() {
+  if (photoViewerHistoryPushed) return;
+  try {
+    const route =
+      typeof window.busRoutes?.parse === "function" ? window.busRoutes.parse() : { view: "list" };
+    const base = history.state && typeof history.state === "object" ? history.state : {};
+    history.pushState(
+      { ...base, busPhotoViewer: true, busRoute: busRouteHistoryState(route) },
+      "",
+      location.href
+    );
+    photoViewerHistoryPushed = true;
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+function restorePhotoViewerPageScroll() {
+  const y = photoViewerScrollLockY;
+  requestAnimationFrame(() => {
+    window.scrollTo(0, y);
+  });
+}
+
+function isBusDetailAlreadyActive(route) {
+  const detail = document.querySelector("#view-detail");
+  if (!detail || detail.hasAttribute("hidden")) return false;
+  if (route?.view === "stop" && route.id) {
+    return activeStopId === route.id;
+  }
+  if (route?.view === "link" && route.token) {
+    const current =
+      typeof window.busRoutes?.parse === "function" ? window.busRoutes.parse() : null;
+    return Boolean(isBusLinkShareView() && current?.view === "link" && current.token === route.token);
+  }
+  return false;
+}
+
 function closePhotoViewerIfOpen() {
   const dialog = document.querySelector("#photo-viewer");
-  if (dialog?.open) dialog.close();
+  if (!dialog?.open) return;
+  if (photoViewerHistoryPushed) {
+    photoViewerHistoryPushed = false;
+    dialog.close();
+    busRouteSync = false;
+    try {
+      history.back();
+    } catch (err) {
+      console.error(err);
+    }
+    busRouteSync = true;
+    return;
+  }
+  dialog.close();
 }
 
 function bindBusHistory() {
   window.addEventListener("popstate", () => {
+    const viewerDialog = document.querySelector("#photo-viewer");
+    if (viewerDialog?.open) {
+      photoViewerHistoryPushed = false;
+      viewerDialog.close();
+      restorePhotoViewerPageScroll();
+      busRouteSync = true;
+      return;
+    }
     busRouteSync = false;
     const route =
       typeof window.busRoutes?.parse === "function" ? window.busRoutes.parse() : { view: "list" };
+    if (isBusDetailAlreadyActive(route)) {
+      restorePhotoViewerPageScroll();
+      busRouteSync = true;
+      return;
+    }
     navigateBusRoute(route, { skipRoute: true });
     busRouteSync = true;
   });
@@ -1537,6 +1627,10 @@ function navigateBusRoute(route, { skipRoute = false } = {}) {
   if (route.view === "link" && route.token) {
     showLinkLoadingView();
     openStopFromLinkToken(route.token, { skipRoute });
+    return;
+  }
+  if (route.view === "share") {
+    showAppShareView({ skipRoute });
     return;
   }
   if (route.view === "stop" && route.id) {
@@ -1764,6 +1858,7 @@ function showListView(opts = {}) {
   syncDetailReadOnly(false);
   activeStopId = null;
   activePhotoId = null;
+  collapseDetailPanelDetails();
   document.querySelector("#view-list")?.removeAttribute("hidden");
   document.querySelector("#view-detail")?.setAttribute("hidden", "");
   document.querySelector("#view-app-share")?.setAttribute("hidden", "");
@@ -1819,13 +1914,16 @@ function renderAppSharePage() {
   }
 }
 
-function showAppShareView() {
+function showAppShareView(opts = {}) {
   collapseListPanelDetails();
   document.querySelector("#view-list")?.setAttribute("hidden", "");
   document.querySelector("#view-detail")?.setAttribute("hidden", "");
   document.querySelector("#view-app-share")?.removeAttribute("hidden");
   renderAppSharePage();
   window.scrollTo({ top: 0, behavior: "smooth" });
+  if (!opts.skipRoute) {
+    commitBusRoute({ view: "share" });
+  }
 }
 
 function bindAppShareUi() {
@@ -1833,8 +1931,7 @@ function bindAppShareUi() {
     showAppShareView();
   });
   document.querySelector("#btn-back-from-app-share")?.addEventListener("click", () => {
-    showListView();
-    setBusStatus("");
+    goBackOrList();
   });
 }
 
@@ -1846,7 +1943,12 @@ function isAppStandaloneInstalled() {
 
 function updateInstallButtonVisibility() {
   if (!installBtn) return;
-  installBtn.hidden = isAppStandaloneInstalled();
+  if (isAppStandaloneInstalled()) {
+    installBtn.hidden = true;
+    return;
+  }
+  const canPrompt = Boolean(deferredPrompt || window.__pwaDeferredInstall);
+  installBtn.hidden = !canPrompt;
 }
 
 function updateHomeIntroChrome() {
@@ -1956,14 +2058,8 @@ function renderStopDetailForStop(stop, opts = {}) {
 
   if (title) title.textContent = stop.name;
   if (meta) {
-    if (readOnly) {
-      meta.textContent = "";
-      meta.hidden = true;
-    } else {
-      meta.hidden = false;
-      const count = photos.length;
-      meta.textContent = `사진 ${count}장 · 마지막 저장: ${formatStopDate(stop.updatedAt)}`;
-    }
+    meta.textContent = "";
+    meta.hidden = true;
   }
 
   if (list) {
@@ -1979,6 +2075,23 @@ function renderStopDetailForStop(stop, opts = {}) {
         ? displayPhotoLabel(p, index)
         : "버스 번호·애칭 적기";
       if (!hasLabel) labelTitle.classList.add("is-placeholder");
+
+      const registeredAt = p.updatedAt || stop.updatedAt || "";
+      const dateText = formatPhotoDateTime(registeredAt);
+      const registeredBlock = document.createElement("div");
+      registeredBlock.className = "detail-photo-card-registered";
+      if (!dateText) {
+        registeredBlock.hidden = true;
+      } else {
+        const registeredTitle = document.createElement("p");
+        registeredTitle.className = "detail-photo-card-registered-title";
+        registeredTitle.textContent = "사진 등록날짜";
+        const dateEl = document.createElement("time");
+        dateEl.className = "detail-photo-card-date";
+        dateEl.dateTime = registeredAt;
+        dateEl.textContent = dateText;
+        registeredBlock.append(registeredTitle, dateEl);
+      }
 
       const hit = document.createElement("button");
       hit.type = "button";
@@ -1999,28 +2112,21 @@ function renderStopDetailForStop(stop, opts = {}) {
 
       if (readOnly) {
         if (hasLabel) {
-          li.append(labelTitle, hit);
+          li.append(labelTitle, registeredBlock, hit);
         } else {
-          li.append(hit);
+          li.append(registeredBlock, hit);
         }
         const hint = document.createElement("p");
         hint.className = "detail-photo-card-hint detail-photo-card-hint--share";
-        hint.textContent = "사진을 누르면 크게 볼 수 있습니다";
+        hint.textContent = "시간표 사진을 한 번 눌렀다 떼면 크게 볼 수 있습니다.";
         li.append(hint);
       } else if (!readOnly) {
+        const hint = document.createElement("p");
+        hint.className = "detail-photo-card-hint";
+        hint.textContent = "시간표 사진을 한 번 눌렀다 떼면 크게 볼 수 있습니다.";
+
         const actions = document.createElement("div");
         actions.className = "detail-photo-card-actions";
-
-        const btnViewLarge = createDetailTileButton("이 사진<br />크게보기", {
-          icon: "expand",
-          accent: true,
-          className: "detail-tile-btn--span",
-          onClick: () => {
-            if (typeof window.busAppOpenPhotoViewer === "function") {
-              window.busAppOpenPhotoViewer(p);
-            }
-          },
-        });
 
         const photoManage = document.createElement("details");
         photoManage.className = "detail-fold detail-photo-manage";
@@ -2055,10 +2161,10 @@ function renderStopDetailForStop(stop, opts = {}) {
 
         manageGrid.append(btnRenamePhoto, btnReplace, btnDeletePhoto);
         photoManage.append(manageSummary, manageGrid);
-        actions.append(btnViewLarge, photoManage);
-        li.append(labelTitle, hit, actions);
+        actions.append(photoManage);
+        li.append(labelTitle, registeredBlock, hit, hint, actions);
       } else {
-        li.append(labelTitle, hit);
+        li.append(labelTitle, registeredBlock, hit);
       }
       list.append(li);
     });
@@ -2081,6 +2187,17 @@ function formatStopDate(iso) {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return "";
     return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
+  } catch {
+    return "";
+  }
+}
+
+function formatPhotoDateTime(iso) {
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const min = String(d.getMinutes()).padStart(2, "0");
+    return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()} ${d.getHours()}:${min}`;
   } catch {
     return "";
   }
@@ -2309,9 +2426,9 @@ async function triggerPwaInstall() {
   const { outcome } = await deferredPrompt.userChoice;
   deferredPrompt = null;
   window.__pwaDeferredInstall = null;
-  if (outcome === "accepted") {
-    updateInstallButtonVisibility();
-    if (installBtn) installBtn.disabled = true;
+  updateInstallButtonVisibility();
+  if (outcome === "accepted" && installBtn) {
+    installBtn.disabled = true;
   } else if (installBtn) {
     installBtn.disabled = false;
   }
@@ -2347,6 +2464,8 @@ function bindInstall() {
   });
 
   window.addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+    window.__pwaDeferredInstall = null;
     renderDisplayMode();
     updateInstallButtonVisibility();
   });

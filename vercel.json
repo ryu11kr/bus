@@ -9,7 +9,8 @@
       "destination": "/api/sync-status"
     },
     { "source": "/stop/:path*", "destination": "/index.html" },
-    { "source": "/l/:token", "destination": "/index.html" }
+    { "source": "/l/:token", "destination": "/index.html" },
+    { "source": "/share", "destination": "/index.html" }
   ],
   "headers": [
     {

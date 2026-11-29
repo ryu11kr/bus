@@ -1,6 +1,6 @@
 /**
  * Path 라우팅 — PWA 뒤로가기·정류장 URL (핫플첩과 동일 방식)
- * / 목록 · /stop/{id} 내 정류장 · /l/{token} 공유 링크
+ * / 목록 · /stop/{id} 내 정류장 · /l/{token} 공유 링크 · /share 앱 공유하기
  * 예전 #/… 해시 주소도 읽고 곧바로 path 로 맞춤
  */
 (function (global) {
@@ -21,6 +21,9 @@
         params,
         linkToken: linkToken.trim(),
       };
+    }
+    if (head === "share" && parts.length === 1) {
+      return { view: "share" };
     }
 
     return { view: "list" };
@@ -68,6 +71,7 @@
       const base = `/stop/${encodeURIComponent(route.id)}`;
       return qs ? `${base}?${qs}` : base;
     }
+    if (route.view === "share") return "/share";
     return "/";
   }
 
@@ -92,7 +96,7 @@
 
   function isSubView(route) {
     if (!route) return false;
-    return route.view === "stop" || route.view === "link";
+    return route.view === "stop" || route.view === "link" || route.view === "share";
   }
 
   function usesLegacyHash() {

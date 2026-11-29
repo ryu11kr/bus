@@ -2118,12 +2118,12 @@ function renderStopDetailForStop(stop, opts = {}) {
         }
         const hint = document.createElement("p");
         hint.className = "detail-photo-card-hint detail-photo-card-hint--share";
-        hint.textContent = "시간표 사진을 한 번 눌렀다 떼면 크게 볼 수 있습니다.";
+        hint.textContent = "사진을 눌렀다 떼면 크게 볼 수 있습니다.";
         li.append(hint);
       } else if (!readOnly) {
         const hint = document.createElement("p");
         hint.className = "detail-photo-card-hint";
-        hint.textContent = "시간표 사진을 한 번 눌렀다 떼면 크게 볼 수 있습니다.";
+        hint.textContent = "사진을 눌렀다 떼면 크게 볼 수 있습니다.";
 
         const actions = document.createElement("div");
         actions.className = "detail-photo-card-actions";

@@ -66,6 +66,8 @@ let photoPipelineBusy = false;
 let busRouteSync = true;
 /** @type {BusStop | null} */
 let linkViewStop = null;
+/** 카톡 등 /l/ 링크로 연 뷰 — 뷰어 닫을 때 히스토리 복구용 */
+let activeLinkShareToken = null;
 
 /** 새 앱 로직은 이 함수에 넣으세요. */
 function initApp() {
@@ -96,6 +98,13 @@ function initApp() {
   if (initialRoute.view === "list") {
     commitBusRoute(initialRoute, { replace: true });
     renderStopList();
+  } else if (initialRoute.view === "link" && initialRoute.token) {
+    history.replaceState(
+      { busRoute: busRouteHistoryState(initialRoute) },
+      "",
+      window.busRoutes.path(initialRoute)
+    );
+    activeLinkShareToken = String(initialRoute.token);
   } else {
     history.replaceState({ busRoute: { view: "list" } }, "", "/");
     commitBusRoute(initialRoute, { replace: false });
@@ -1538,16 +1547,22 @@ function restorePhotoViewerPageScroll() {
   });
 }
 
+function getActiveLinkShareToken() {
+  if (activeLinkShareToken) return activeLinkShareToken;
+  const route = typeof window.busRoutes?.parse === "function" ? window.busRoutes.parse() : null;
+  if (route?.view === "link" && route.token) return String(route.token);
+  return "";
+}
+
 function isBusDetailAlreadyActive(route) {
   const detail = document.querySelector("#view-detail");
   if (!detail || detail.hasAttribute("hidden")) return false;
+  if (linkViewStop) {
+    if (route?.view === "link") return true;
+    if (route?.view === "list" && getActiveLinkShareToken()) return true;
+  }
   if (route?.view === "stop" && route.id) {
     return activeStopId === route.id;
-  }
-  if (route?.view === "link" && route.token) {
-    const current =
-      typeof window.busRoutes?.parse === "function" ? window.busRoutes.parse() : null;
-    return Boolean(isBusLinkShareView() && current?.view === "link" && current.token === route.token);
   }
   return false;
 }
@@ -1565,6 +1580,7 @@ function closePhotoViewerIfOpen() {
       console.error(err);
     }
     busRouteSync = true;
+    restorePhotoViewerPageScroll();
     return;
   }
   dialog.close();
@@ -1584,6 +1600,14 @@ function bindBusHistory() {
     const route =
       typeof window.busRoutes?.parse === "function" ? window.busRoutes.parse() : { view: "list" };
     if (isBusDetailAlreadyActive(route)) {
+      if (linkViewStop && route.view === "list") {
+        const token = getActiveLinkShareToken();
+        if (token) {
+          busRouteSync = false;
+          commitBusRoute({ view: "link", token }, { replace: true });
+          busRouteSync = true;
+        }
+      }
       restorePhotoViewerPageScroll();
       busRouteSync = true;
       return;
@@ -1604,6 +1628,7 @@ function goBackOrList() {
     activeStopId = null;
     activePhotoId = null;
     linkViewStop = null;
+    activeLinkShareToken = null;
     showListView({ replaceRoute: true });
     setBusStatus("");
     return;
@@ -1611,6 +1636,7 @@ function goBackOrList() {
   activeStopId = null;
   activePhotoId = null;
   linkViewStop = null;
+  activeLinkShareToken = null;
   showListView({ replaceRoute: true });
   setBusStatus("");
 }
@@ -1621,6 +1647,7 @@ function navigateBusRoute(route, { skipRoute = false } = {}) {
     activeStopId = null;
     activePhotoId = null;
     linkViewStop = null;
+    activeLinkShareToken = null;
     showListView({ skipRoute, replaceRoute: true });
     return;
   }
@@ -1638,6 +1665,7 @@ function navigateBusRoute(route, { skipRoute = false } = {}) {
     if (stop) {
       activeStopId = stop.id;
       linkViewStop = null;
+      activeLinkShareToken = null;
       renderStopDetail(stop.id, { skipRoute });
       return;
     }
@@ -1764,6 +1792,7 @@ async function openStopFromLinkToken(token, { skipRoute = false } = {}) {
     }
     normalizeStopPhotos(data.stop);
     linkViewStop = { ...data.stop, _linkView: true };
+    activeLinkShareToken = String(token);
     activeStopId = null;
     activePhotoId = null;
     hideLinkLoadingView();
@@ -1772,6 +1801,7 @@ async function openStopFromLinkToken(token, { skipRoute = false } = {}) {
   } catch (err) {
     hideLinkLoadingView();
     linkViewStop = null;
+    activeLinkShareToken = null;
     setBusStatus(
       err instanceof Error && err.message.includes("서버")
         ? err.message
@@ -1855,6 +1885,7 @@ async function shareActiveStopLink() {
 
 function showListView(opts = {}) {
   linkViewStop = null;
+  activeLinkShareToken = null;
   syncDetailReadOnly(false);
   activeStopId = null;
   activePhotoId = null;

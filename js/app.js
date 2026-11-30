@@ -2496,6 +2496,50 @@ async function triggerPwaInstall() {
   return outcome === "accepted";
 }
 
+let pwaInstallGuideDialogBound = false;
+
+function bindPwaInstallGuideDialog() {
+  const dialog = document.querySelector("#pwa-install-guide-dialog");
+  const okBtn = document.querySelector("#pwa-install-guide-ok");
+  if (!dialog || !okBtn || pwaInstallGuideDialogBound) return;
+  pwaInstallGuideDialogBound = true;
+  okBtn.addEventListener("click", () => {
+    dialog.dataset.confirmed = "1";
+    if (dialog.open) dialog.close();
+  });
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    if (dialog.open) dialog.close();
+  });
+}
+
+function showPwaInstallGuideDialog() {
+  return new Promise((resolve) => {
+    const dialog = document.querySelector("#pwa-install-guide-dialog");
+    const okBtn = document.querySelector("#pwa-install-guide-ok");
+    if (!dialog || !okBtn) {
+      resolve(true);
+      return;
+    }
+    bindPwaInstallGuideDialog();
+    delete dialog.dataset.confirmed;
+    const onClose = () => {
+      dialog.removeEventListener("close", onClose);
+      resolve(dialog.dataset.confirmed === "1");
+      delete dialog.dataset.confirmed;
+    };
+    dialog.addEventListener("close", onClose);
+    if (typeof dialog.showModal === "function") {
+      dialog.showModal();
+      okBtn.focus();
+    } else {
+      resolve(window.confirm(
+        "설치된 앱에서 이용하시는 것을 권장합니다. 확인을 누르면 설치를 진행합니다."
+      ));
+    }
+  });
+}
+
 function bindInstall() {
   window.addEventListener("pwa-install-available", () => {
     onInstallPromptAvailable(window.__pwaDeferredInstall);
@@ -2510,6 +2554,8 @@ function bindInstall() {
   }
 
   installBtn?.addEventListener("click", async () => {
+    const proceed = await showPwaInstallGuideDialog();
+    if (!proceed) return;
     setBusStatus("앱 설치를 준비하는 중…");
     try {
       const installed = await triggerPwaInstall();

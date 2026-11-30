@@ -2480,9 +2480,10 @@ async function waitForInstallPrompt(maxMs) {
   return deferredPrompt;
 }
 
+/** @returns {Promise<"accepted" | "dismissed" | "unavailable">} */
 async function triggerPwaInstall() {
   await waitForInstallPrompt(3500);
-  if (!deferredPrompt) return false;
+  if (!deferredPrompt) return "unavailable";
   deferredPrompt.prompt();
   const { outcome } = await deferredPrompt.userChoice;
   deferredPrompt = null;
@@ -2493,7 +2494,8 @@ async function triggerPwaInstall() {
   } else if (installBtn) {
     installBtn.disabled = false;
   }
-  return outcome === "accepted";
+  if (outcome === "accepted") return "accepted";
+  return "dismissed";
 }
 
 let pwaInstallGuideDialogBound = false;
@@ -2534,7 +2536,7 @@ function showPwaInstallGuideDialog() {
       okBtn.focus();
     } else {
       resolve(window.confirm(
-        "설치된 앱에서 이용하시는 것을 권장합니다. 확인을 누르면 설치를 진행합니다."
+        "앱을 설치하신 경우에는 설치된 앱에서 서비스를 이용하시길 권장합니다."
       ));
     }
   });
@@ -2558,15 +2560,14 @@ function bindInstall() {
     if (!proceed) return;
     setBusStatus("앱 설치를 준비하는 중…");
     try {
-      const installed = await triggerPwaInstall();
+      const result = await triggerPwaInstall();
       setBusStatus("");
-      if (!installed) {
+      if (result === "unavailable") {
         setBusStatus(getManualInstallHint());
       }
     } catch (error) {
       setBusStatus("");
       console.error(error);
-      setBusStatus(getManualInstallHint());
     }
   });
 

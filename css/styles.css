@@ -1278,7 +1278,6 @@ footer {
   border: 2px solid var(--brand-tint-border);
   background: var(--bg-raised);
   border-radius: 0.95rem;
-  box-shadow: var(--shadow);
   overflow: hidden;
 }
 
@@ -1329,7 +1328,7 @@ footer {
   margin: 0;
   padding: 0.2rem 0;
   border: none;
-  background: transparent;
+  background: var(--brand-tint);
   font: inherit;
   font-size: 0.72rem;
   line-height: 1;
@@ -1342,12 +1341,12 @@ footer {
 }
 
 .stop-list-order-btn:active:not(:disabled) {
-  /*background: var(--brand-tint);*/
+  background: var(--brand-tint);
 }
 
 .stop-list-order-btn:disabled {
-  cursor: default;
-  background: transparent;
+  cursor: default;  
+  background: var(--brand-tint);
   color: #999
 }
 

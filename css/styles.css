@@ -1363,7 +1363,7 @@ footer {
   display: block;
   min-width: 0;
   max-width: 100%;
-  font-size: clamp(1.05rem, 4.2vw, 1.35rem);
+  font-size: clamp(1.05rem, 4.8vw, 1.35rem);
   font-weight: 800;
   line-height: 1.25;
   overflow: hidden;

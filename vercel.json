@@ -8,6 +8,17 @@
       "source": "/api/share-status",
       "destination": "/api/sync-status"
     },
+    {
+      "source": "/l/:token",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(KAKAOTALK|kakaotalk|facebookexternalhit|Twitterbot|Slackbot|Discordbot).*"
+        }
+      ],
+      "destination": "/api/link-og?token=:token"
+    },
     { "source": "/stop/:path*", "destination": "/index.html" },
     { "source": "/l/:token", "destination": "/index.html" },
     { "source": "/share", "destination": "/index.html" }

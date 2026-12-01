@@ -1,6 +1,7 @@
 /** POST { stop } — 공개 링크 토큰 발급 (로그인 불필요) */
 
 import { getAdminClient } from "./_lib/admin.js";
+import { buildLinkShareCaption } from "./_lib/linkShareCaption.js";
 import { sanitizeStopForLink } from "./_lib/linkStopPayload.js";
 
 const TTL_DAYS = 180;
@@ -32,13 +33,16 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "too_many_photos" });
   }
 
+  const highlightPhotoId = String(req.body?.highlightPhotoId || "").trim();
+  const shareCaption = buildLinkShareCaption(stop, highlightPhotoId || null);
+
   const token = crypto.randomUUID();
   const expires = new Date();
   expires.setUTCDate(expires.getUTCDate() + TTL_DAYS);
 
   const { error } = await admin.from("bus_link_shares").insert({
     token,
-    stop_name: stop.name,
+    stop_name: shareCaption,
     payload: stop,
     expires_at: expires.toISOString(),
   });

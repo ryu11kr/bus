@@ -649,11 +649,13 @@ footer {
   color: var(--brand-ink);
 }
 
-.app-share-url {
+.app-share-url-btn {
+  display: block;
+  width: 100%;
   margin: 0 0 1.1rem;
   padding: 1rem 1.05rem;
-  font-size: clamp(1.55rem, 6.5vw, 2rem);
-  font-weight: 800;
+  font-family: inherit;
+  text-align: center;
   line-height: 1.45;
   letter-spacing: 0.02em;
   word-break: keep-all;
@@ -661,6 +663,31 @@ footer {
   background: var(--brand-tint);
   border: 2px solid var(--brand);
   border-radius: 0.85rem;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-share-url-btn:active {
+  transform: scale(0.99);
+}
+
+.app-share-url-btn:focus-visible {
+  outline: 3px solid var(--brand-ring);
+  outline-offset: 2px;
+}
+
+.app-share-url-host {
+  display: block;
+  font-size: clamp(1.55rem, 6.5vw, 2rem);
+  font-weight: 800;
+}
+
+.app-share-url-action {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: clamp(1.05rem, 3.8vw, 1.2rem);
+  font-weight: 700;
+  color: var(--brand-ink);
 }
 
 .home-more {

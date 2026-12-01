@@ -1027,6 +1027,21 @@ function bindPhotoViewer() {
     if (pinchStartDist > 0) pinchStartDist = 0;
   });
 
+  stage.addEventListener(
+    "wheel",
+    (e) => {
+      if (!dialog.open) return;
+      e.preventDefault();
+      const rect = stage.getBoundingClientRect();
+      const fx = e.clientX - rect.left;
+      const fy = e.clientY - rect.top;
+      const factor = Math.exp(-e.deltaY * 0.0025);
+      setUserZoomAtStagePoint(fx, fy, userZoom * factor);
+      stage.classList.toggle("photo-viewer-stage--pan", canPanImage());
+    },
+    { passive: false }
+  );
+
   const blockPageGesture = (e) => {
     if (!document.body.classList.contains("bus-app")) return;
     e.preventDefault();
@@ -1709,8 +1724,29 @@ function readStopLinkTokenCache() {
   }
 }
 
+function resolveShareHighlightPhotoId(stop) {
+  const photos = getStopPhotos(stop);
+  if (!photos.length) return "";
+  if (activePhotoId && photos.some((p) => p.id === activePhotoId)) {
+    return activePhotoId;
+  }
+  return photos[photos.length - 1].id;
+}
+
+function buildLinkShareCaption(stop) {
+  const photos = getStopPhotos(stop);
+  const brand = "버스첩";
+  if (!photos.length) return `${brand} - ${stop.name}`;
+  const photoId = resolveShareHighlightPhotoId(stop);
+  const index = photos.findIndex((p) => p.id === photoId);
+  const idx = index >= 0 ? index : photos.length - 1;
+  const photo = photos[idx];
+  const label = displayPhotoLabel(photo, idx);
+  return `${brand} - ${stop.name} - ${label}`;
+}
+
 function stopLinkCacheKey(stop) {
-  return `${stop.id}|${stop.updatedAt || ""}`;
+  return `${stop.id}|${stop.updatedAt || ""}|${resolveShareHighlightPhotoId(stop)}`;
 }
 
 function rememberStopLinkToken(stop, token) {
@@ -1752,10 +1788,14 @@ function stopPayloadForLinkPublish(stop) {
 }
 
 async function publishStopShareLink(stop) {
+  const highlightPhotoId = resolveShareHighlightPhotoId(stop);
   const res = await fetch("/api/link-publish", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ stop: stopPayloadForLinkPublish(stop) }),
+    body: JSON.stringify({
+      stop: stopPayloadForLinkPublish(stop),
+      highlightPhotoId: highlightPhotoId || undefined,
+    }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -1866,23 +1906,23 @@ async function shareActiveStopLink() {
     }
   }
   const url = window.busRoutes.buildLinkUrl(token, getAppPublicShareUrl());
-  const title = `내버스시간표 — ${stop.name}`;
-  const text = `${stop.name} 버스 시간표`;
+  const caption = buildLinkShareCaption(stop);
   setBusStatus("");
   try {
     if (navigator.share) {
-      await navigator.share({ title, text, url });
+      await navigator.share({ title: caption, text: caption, url });
       return;
     }
   } catch (err) {
     if (err?.name === "AbortError") return;
   }
   try {
+    const clipText = `${caption}\n${url}`;
     if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(clipText);
     } else {
       const ta = document.createElement("textarea");
-      ta.value = url;
+      ta.value = clipText;
       ta.style.position = "fixed";
       ta.style.left = "-9999px";
       document.body.appendChild(ta);
@@ -1948,12 +1988,48 @@ function formatAppShareUrlDisplay(absoluteUrl) {
   return absoluteUrl.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
 }
 
+async function shareAppPublicLink() {
+  const url = getAppPublicShareUrl();
+  const title =
+    (typeof pwaConfig?.name === "string" && pwaConfig.name.trim()) ||
+    "버스첩 - 내 정류장 버스시간표";
+  const text = "정류장 버스시간표를 사진으로 저장·공유하는 앱";
+  setBusStatus("");
+  try {
+    if (navigator.share) {
+      await navigator.share({ title, text, url });
+      return;
+    }
+  } catch (err) {
+    if (err?.name === "AbortError") return;
+  }
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = url;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    setBusStatus("앱 주소 링크를 복사했습니다. 카톡 등에 붙여 넣으세요.");
+  } catch {
+    setBusStatus("링크 복사에 실패했습니다.");
+  }
+}
+
 function renderAppSharePage() {
   const url = getAppPublicShareUrl();
   const displayUrl = formatAppShareUrlDisplay(url);
-  const urlEl = document.querySelector("#app-share-url");
+  const hostEl = document.querySelector("#app-share-url-host");
   const qrImg = document.querySelector("#app-share-qr");
-  if (urlEl) urlEl.textContent = displayUrl;
+  const shareBtn = document.querySelector("#app-share-url-btn");
+  if (hostEl) hostEl.textContent = displayUrl;
+  if (shareBtn) shareBtn.setAttribute("aria-label", `${displayUrl} 주소 링크 공유`);
   if (qrImg) {
     qrImg.src = qrCodeImageUrl(url, 512);
     qrImg.alt = `버스첩 앱 주소 QR 코드 — ${displayUrl}`;
@@ -1976,6 +2052,9 @@ function showAppShareView(opts = {}) {
 function bindAppShareUi() {
   document.querySelector("#app-share-btn")?.addEventListener("click", () => {
     showAppShareView();
+  });
+  document.querySelector("#app-share-url-btn")?.addEventListener("click", () => {
+    shareAppPublicLink().catch(() => {});
   });
   document.querySelector("#btn-back-from-app-share")?.addEventListener("click", () => {
     goBackOrList();

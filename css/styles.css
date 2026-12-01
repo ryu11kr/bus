@@ -566,7 +566,6 @@ footer {
   background: #fff;
   border: 2px solid var(--line);
   border-radius: 1.15rem;
-  box-shadow: var(--shadow);
 }
 
 .list-info-panel .home-more.panel-lite {
@@ -585,7 +584,6 @@ footer {
   background: var(--bg-raised);
   border: 2px solid var(--brand-tint-border);
   border-radius: 1rem;
-  box-shadow: var(--shadow);
 }
 
 .stop-register-heading {

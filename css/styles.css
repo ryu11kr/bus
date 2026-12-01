@@ -1260,19 +1260,69 @@ footer {
   min-width: 0;
 }
 
+.stop-list-card {
+  display: flex;
+  align-items: stretch;
+  border-radius: 1rem;
+  border: 3px solid #000;
+  background: #fff;
+  overflow: hidden;
+}
+
 .stop-card {
+  flex: 1 1 auto;
   width: 100%;
   min-width: 0;
   min-height: 3.35rem;
   padding: 0.9rem 1.15rem;
   display: block;
-  border-radius: 1rem;
-  border: 3px solid #000;
-  background: #fff;
+  border: none;
+  border-radius: 0;
+  background: transparent;
   color: var(--text);
   cursor: pointer;
   text-align: left;
   overflow: hidden;
+}
+
+.stop-list-order {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  align-self: stretch;
+  width: 2.85rem;
+  border-left: 1px solid rgba(0, 0, 0, 0.12);
+  background: #fff;
+}
+
+.stop-list-order-btn {
+  flex: 1 1 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.65rem;
+  margin: 0;
+  padding: 0.2rem 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.72rem;
+  line-height: 1;
+  color: var(--brand-deep);
+  cursor: pointer;
+}
+
+.stop-list-order-btn + .stop-list-order-btn {
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.stop-list-order-btn:active:not(:disabled) {
+  background: var(--brand-tint-strong);
+}
+
+.stop-list-order-btn:disabled {
+  opacity: 0.28;
+  cursor: default;
 }
 
 /* 버튼 안에서도 이름 열이 줄어들도록 grid + minmax(0,1fr) */

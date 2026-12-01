@@ -1229,13 +1229,21 @@ function readPersistedStateUpdatedAt() {
   }
 }
 
-function saveBusState() {
+/**
+ * @param {{ listOrderChanged?: boolean }} [opts]
+ */
+function saveBusState(opts = {}) {
   try {
     const signedIn =
       typeof window.busAppIsCloudSignedIn === "function" && window.busAppIsCloudSignedIn();
-    const stateUpdatedAt = signedIn
-      ? new Date().toISOString()
-      : readPersistedStateUpdatedAt() || new Date().toISOString();
+    let stateUpdatedAt;
+    if (signedIn) {
+      stateUpdatedAt = new Date().toISOString();
+    } else if (opts.listOrderChanged) {
+      stateUpdatedAt = new Date().toISOString();
+    } else {
+      stateUpdatedAt = readPersistedStateUpdatedAt() || new Date().toISOString();
+    }
     localStorage.setItem(
       BUS_STORAGE_KEY,
       JSON.stringify({ version: 3, stops: busStops, stateUpdatedAt })
@@ -2109,6 +2117,17 @@ function notifyBusStopsChanged() {
   }
 }
 
+function shiftStopOrder(stopId, delta) {
+  const from = busStops.findIndex((s) => s.id === stopId);
+  const to = from + delta;
+  if (from < 0 || to < 0 || to >= busStops.length) return;
+  const next = [...busStops];
+  [next[from], next[to]] = [next[to], next[from]];
+  busStops = next;
+  saveBusState({ listOrderChanged: true });
+  renderStopList();
+}
+
 function renderStopList() {
   const list = document.querySelector("#stop-list");
   const empty = document.querySelector("#stop-list-empty");
@@ -2123,8 +2142,17 @@ function renderStopList() {
   }
   empty.hidden = true;
 
-  for (const stop of busStops) {
+  const showOrder = busStops.length > 1;
+  const lastIndex = busStops.length - 1;
+
+  busStops.forEach((stop, index) => {
     const li = document.createElement("li");
+    li.className = "stop-list-item";
+    li.dataset.stopId = stop.id;
+
+    const card = document.createElement("div");
+    card.className = "stop-list-card";
+
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "stop-card";
@@ -2151,9 +2179,41 @@ function renderStopList() {
       activePhotoId = null;
       renderStopDetail(stop.id);
     });
-    li.append(btn);
+    card.append(btn);
+
+    if (showOrder) {
+      const order = document.createElement("div");
+      order.className = "stop-list-order";
+
+      const up = document.createElement("button");
+      up.type = "button";
+      up.className = "stop-list-order-btn";
+      up.setAttribute("aria-label", `${stop.name} 목록에서 위로`);
+      up.textContent = "▲";
+      up.disabled = index === 0;
+      up.addEventListener("click", (e) => {
+        e.stopPropagation();
+        shiftStopOrder(stop.id, -1);
+      });
+
+      const down = document.createElement("button");
+      down.type = "button";
+      down.className = "stop-list-order-btn";
+      down.setAttribute("aria-label", `${stop.name} 목록에서 아래로`);
+      down.textContent = "▼";
+      down.disabled = index === lastIndex;
+      down.addEventListener("click", (e) => {
+        e.stopPropagation();
+        shiftStopOrder(stop.id, 1);
+      });
+
+      order.append(up, down);
+      card.append(order);
+    }
+
+    li.append(card);
     list.append(li);
-  }
+  });
   updateHomeIntroChrome();
   notifyBusStopsChanged();
 }

@@ -1277,6 +1277,13 @@ footer {
   overflow: hidden;
 }
 
+.stop-card,
+.stop-list-order-btn {
+  /* 전역 button { border-radius: 999px } 무효 — 목록·순서는 직각 */
+  border-radius: 0;
+  font-weight: inherit;
+}
+
 .stop-card {
   flex: 1 1 auto;
   width: 100%;
@@ -1285,7 +1292,6 @@ footer {
   padding: 1rem 1.1rem;
   display: block;
   border: none;
-  border-radius: 0;
   background: transparent;
   color: var(--text);
   cursor: pointer;
@@ -1301,8 +1307,12 @@ footer {
   flex: 0 0 auto;
   align-self: stretch;
   width: 2.85rem;
-  border-left: 1px solid var(--brand-tint-border);
+  margin: 0;
+  padding: 0;
+  border: none;
   background: var(--bg);
+  /* 정류장 본문과 순서 영역 사이 직선(물때첩과 동일) */
+  box-shadow: inset 1px 0 0 var(--brand-tint-border);
 }
 
 .stop-list-order-btn {
@@ -1323,7 +1333,8 @@ footer {
 }
 
 .stop-list-order-btn + .stop-list-order-btn {
-  border-top: 1px solid var(--brand-tint-border);
+  border: none;
+  box-shadow: inset 0 1px 0 var(--brand-tint-border);
 }
 
 .stop-list-order-btn:active:not(:disabled) {

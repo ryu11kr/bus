@@ -1545,6 +1545,16 @@ footer {
   display: none !important;
 }
 
+body.bus-hide-app-title .bus-wrap > #app-title,
+body.bus-hide-app-title .bus-wrap > #app-lede,
+body.bus-hide-app-title .bus-wrap > #app-home-divider {
+  display: none;
+}
+
+body.bus-hide-app-title .wrap.bus-wrap {
+  padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+}
+
 body.bus-link-share-page .app-name,
 body.bus-link-share-page .app-guide,
 body.bus-link-share-page .app-home-divider,

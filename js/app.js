@@ -1820,6 +1820,7 @@ async function publishStopShareLink(stop) {
 }
 
 function showLinkLoadingView(message) {
+  setAppTitleVisible(false);
   document.body.classList.add("bus-link-loading");
   document.querySelector("#view-list")?.setAttribute("hidden", "");
   document.querySelector("#view-detail")?.setAttribute("hidden", "");
@@ -1944,6 +1945,14 @@ async function shareActiveStopLink() {
   }
 }
 
+function setAppTitleVisible(visible) {
+  document.body.classList.toggle("bus-hide-app-title", !visible);
+  const lede = document.querySelector("#app-lede");
+  if (!lede) return;
+  if (!visible) lede.hidden = true;
+  else updateHomeIntroChrome();
+}
+
 function showListView(opts = {}) {
   linkViewStop = null;
   activeLinkShareToken = null;
@@ -1951,6 +1960,7 @@ function showListView(opts = {}) {
   activeStopId = null;
   activePhotoId = null;
   collapseDetailPanelDetails();
+  setAppTitleVisible(true);
   document.querySelector("#view-list")?.removeAttribute("hidden");
   document.querySelector("#view-detail")?.setAttribute("hidden", "");
   document.querySelector("#view-app-share")?.setAttribute("hidden", "");
@@ -1963,6 +1973,7 @@ function showListView(opts = {}) {
 
 function showDetailView() {
   collapseListPanelDetails();
+  setAppTitleVisible(false);
   document.querySelector("#view-list")?.setAttribute("hidden", "");
   document.querySelector("#view-app-share")?.setAttribute("hidden", "");
   document.querySelector("#view-detail")?.removeAttribute("hidden");
@@ -2046,6 +2057,7 @@ function renderAppSharePage() {
 
 function showAppShareView(opts = {}) {
   collapseListPanelDetails();
+  setAppTitleVisible(false);
   document.querySelector("#view-list")?.setAttribute("hidden", "");
   document.querySelector("#view-detail")?.setAttribute("hidden", "");
   document.querySelector("#view-app-share")?.removeAttribute("hidden");

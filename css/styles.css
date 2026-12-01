@@ -105,6 +105,11 @@ input {
   font: inherit;
 }
 
+/* big-btn 등 display 지정이 hidden 을 덮어쓰지 않게 (물때첩과 동일) */
+[hidden] {
+  display: none !important;
+}
+
 button {
   border: 0;
   border-radius: 999px;
@@ -1377,6 +1382,13 @@ footer {
   opacity: 0.88;
   white-space: nowrap;
   text-align: right;
+}
+
+/* 설치된 앱(standalone 등)에서 설치 버튼 이중 차단 */
+@media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) {
+  body.bus-app #install-btn {
+    display: none !important;
+  }
 }
 
 .home-install-block .install-btn {

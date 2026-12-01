@@ -1381,10 +1381,6 @@ footer {
 
 .home-install-block .install-btn {
   margin-top: 0;
-  color: var(--text);
-  background: var(--brand-tint);
-  border: 2px solid var(--brand-tint-border);
-  box-shadow: none;
 }
 
 .home-install-block .install-btn:focus-visible {

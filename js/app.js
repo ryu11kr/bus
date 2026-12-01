@@ -2081,15 +2081,75 @@ function bindAppShareUi() {
   });
 }
 
+const PWA_INSTALLED_STORAGE_KEY = "bus-pwa-installed-v1";
+
+/** @type {boolean | null} */
+let pwaInstalledRelatedProbe = null;
+
+function markPwaInstalledLocally() {
+  try {
+    localStorage.setItem(PWA_INSTALLED_STORAGE_KEY, "1");
+  } catch {
+    /* ignore */
+  }
+}
+
+function isPwaMarkedInstalled() {
+  try {
+    return localStorage.getItem(PWA_INSTALLED_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function isPwaHomeScreenLaunch() {
+  try {
+    return new URLSearchParams(window.location.search).get("source") === "pwa";
+  } catch {
+    return false;
+  }
+}
+
 function isAppStandaloneInstalled() {
-  return (
-    window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true
-  );
+  if (window.navigator.standalone === true) return true;
+  const modes = ["standalone", "fullscreen", "minimal-ui", "window-controls-overlay"];
+  return modes.some((mode) => window.matchMedia(`(display-mode: ${mode})`).matches);
+}
+
+function shouldHidePwaInstallButton() {
+  if (isAppStandaloneInstalled()) {
+    markPwaInstalledLocally();
+    return true;
+  }
+  if (isPwaHomeScreenLaunch()) {
+    markPwaInstalledLocally();
+    return true;
+  }
+  if (isPwaMarkedInstalled()) return true;
+  if (pwaInstalledRelatedProbe === true) return true;
+  return false;
+}
+
+async function probePwaInstalledRelatedApps() {
+  if (pwaInstalledRelatedProbe !== null) return;
+  pwaInstalledRelatedProbe = false;
+  if (typeof navigator.getInstalledRelatedApps !== "function") return;
+  try {
+    const related = await navigator.getInstalledRelatedApps();
+    if (related?.length > 0) {
+      pwaInstalledRelatedProbe = true;
+      markPwaInstalledLocally();
+    }
+  } catch {
+    /* ignore */
+  } finally {
+    updateInstallButtonVisibility();
+  }
 }
 
 function updateInstallButtonVisibility() {
   if (!installBtn) return;
-  if (isAppStandaloneInstalled()) {
+  if (shouldHidePwaInstallButton()) {
     installBtn.hidden = true;
     return;
   }
@@ -2640,8 +2700,9 @@ async function triggerPwaInstall() {
   deferredPrompt = null;
   window.__pwaDeferredInstall = null;
   updateInstallButtonVisibility();
-  if (outcome === "accepted" && installBtn) {
-    installBtn.disabled = true;
+  if (outcome === "accepted") {
+    markPwaInstalledLocally();
+    if (installBtn) installBtn.disabled = true;
   } else if (installBtn) {
     installBtn.disabled = false;
   }
@@ -2725,9 +2786,12 @@ function bindInstall() {
   window.addEventListener("appinstalled", () => {
     deferredPrompt = null;
     window.__pwaDeferredInstall = null;
+    markPwaInstalledLocally();
     renderDisplayMode();
     updateInstallButtonVisibility();
   });
+
+  void probePwaInstalledRelatedApps();
 }
 
 function bindServiceWorker() {

@@ -524,10 +524,9 @@ footer {
 }
 
 .app-home-divider {
-  margin: 0.15rem 0 1.1rem;
+  margin: 0 0 1rem;
   border: none;
-  border-top: 3px solid #000;
-  opacity: 0.85;
+  border-top: 1px solid var(--line);
 }
 
 .app-home-divider[hidden] {
@@ -579,8 +578,8 @@ footer {
   display: grid;
   gap: 0.75rem;
   background: var(--bg-raised);
-  border: 3px solid var(--brand-dark);
-  border-radius: 1.35rem;
+  border: 2px solid var(--brand-tint-border);
+  border-radius: 1rem;
   box-shadow: var(--shadow);
 }
 
@@ -1047,25 +1046,30 @@ footer {
 }
 
 .big-btn {
+  display: block;
   width: 100%;
   min-height: 3.75rem;
-  padding: 1rem 1.25rem;
+  padding: 1rem 1.2rem;
   border-radius: 1rem;
-  font-size: 1.35rem;
+  border: 2px solid transparent;
+  font-size: clamp(1.2rem, 4.5vw, 1.35rem);
   font-weight: 800;
+  line-height: 1.35;
+  cursor: pointer;
+  font-family: inherit;
 }
 
 .big-btn.primary {
-  background: linear-gradient(180deg, var(--brand-mid) 0%, var(--brand) 100%);
+  background: var(--brand);
   color: #fff;
-  border: 3px solid var(--brand-dark);
-  box-shadow: 0 4px 14px rgba(249, 115, 22, 0.3);
+  border-color: var(--brand-dark);
+  box-shadow: none;
 }
 
 .big-btn.secondary {
-  background: #fff;
-  color: #000;
-  border: 3px solid #000;
+  background: var(--brand-tint);
+  color: var(--text);
+  border-color: var(--brand-tint-border);
 }
 
 .big-btn.ghost {
@@ -1252,20 +1256,24 @@ footer {
   list-style: none;
   margin: 0 0 0.85rem;
   padding: 0;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 0.65rem;
 }
 
+.stop-list-item,
 .stop-list > li {
+  margin: 0;
   min-width: 0;
 }
 
 .stop-list-card {
   display: flex;
   align-items: stretch;
-  border-radius: 1rem;
-  border: 3px solid #000;
-  background: #fff;
+  border: 2px solid var(--brand-tint-border);
+  background: var(--bg-raised);
+  border-radius: 0.95rem;
+  box-shadow: var(--shadow);
   overflow: hidden;
 }
 
@@ -1273,8 +1281,8 @@ footer {
   flex: 1 1 auto;
   width: 100%;
   min-width: 0;
-  min-height: 3.35rem;
-  padding: 0.9rem 1.15rem;
+  min-height: 3.6rem;
+  padding: 1rem 1.1rem;
   display: block;
   border: none;
   border-radius: 0;
@@ -1283,6 +1291,8 @@ footer {
   cursor: pointer;
   text-align: left;
   overflow: hidden;
+  font: inherit;
+  box-shadow: none;
 }
 
 .stop-list-order {
@@ -1291,8 +1301,8 @@ footer {
   flex: 0 0 auto;
   align-self: stretch;
   width: 2.85rem;
-  border-left: 1px solid rgba(0, 0, 0, 0.12);
-  background: #fff;
+  border-left: 1px solid var(--brand-tint-border);
+  background: var(--bg);
 }
 
 .stop-list-order-btn {
@@ -1308,16 +1318,16 @@ footer {
   font: inherit;
   font-size: 0.72rem;
   line-height: 1;
-  color: var(--brand-deep);
+  color: var(--brand);
   cursor: pointer;
 }
 
 .stop-list-order-btn + .stop-list-order-btn {
-  border-top: 1px solid rgba(0, 0, 0, 0.12);
+  border-top: 1px solid var(--brand-tint-border);
 }
 
 .stop-list-order-btn:active:not(:disabled) {
-  background: var(--brand-tint-strong);
+  background: var(--brand-tint);
 }
 
 .stop-list-order-btn:disabled {
@@ -1349,20 +1359,21 @@ footer {
 
 .stop-card-date {
   justify-self: end;
-  font-size: clamp(1.02rem, 3.6vw, 1.12rem);
-  font-weight: 700;
+  font-size: clamp(0.98rem, 3.4vw, 1.08rem);
+  font-weight: 600;
   line-height: 1.2;
-  color: var(--brand-deep);
+  color: var(--brand-ink);
+  opacity: 0.88;
   white-space: nowrap;
   text-align: right;
 }
 
 .home-install-block .install-btn {
   margin-top: 0;
-  color: var(--brand-ink);
-  background: linear-gradient(180deg, #fff 0%, var(--brand-tint-strong) 100%);
-  border: 3px solid var(--brand-dark);
-  box-shadow: 0 2px 10px rgba(194, 65, 12, 0.14);
+  color: var(--text);
+  background: var(--brand-tint);
+  border: 2px solid var(--brand-tint-border);
+  box-shadow: none;
 }
 
 .home-install-block .install-btn:focus-visible {

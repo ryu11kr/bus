@@ -1338,8 +1338,7 @@ footer {
 }
 
 .stop-list-order-btn + .stop-list-order-btn {
-  border: none;
-  /*box-shadow: inset 0 1px 0 var(--brand-tint-border);*/
+  box-shadow: inset 0 1px 0 var(--brand-tint-border);
 }
 
 .stop-list-order-btn:active:not(:disabled) {

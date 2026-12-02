@@ -1831,7 +1831,6 @@ body.bus-app button.detail-photo-hit:focus-visible {
   height: 100%;
   max-height: 100%;
   height: 100dvh;
-  background: #000;
   color: #fff;
   flex-direction: column;
   overflow: hidden;
@@ -1852,8 +1851,7 @@ body.bus-app button.detail-photo-hit:focus-visible {
   flex-wrap: wrap;
   align-items: stretch;
   justify-content: center;
-  padding: max(0.65rem, env(safe-area-inset-top)) 0.85rem 0.85rem;
-  background: #000;
+  padding: max(0.85rem, env(safe-area-inset-top)) 0.85rem 0.85rem;
   border-bottom: none;
 }
 
@@ -1900,8 +1898,8 @@ body.bus-app button.detail-photo-hit:focus-visible {
 }
 
 .photo-viewer-foot {
+  margin-top: 0;
   flex: 0 0 auto;
-  background: #000;
   border-top: none;
   padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
 }
@@ -1920,7 +1918,6 @@ body.bus-app button.detail-photo-hit:focus-visible {
   overflow: hidden;
   touch-action: none;
   overscroll-behavior: none;
-  background: #000;
 }
 
 .photo-viewer-stage--pan {
@@ -1954,7 +1951,7 @@ body.bus-app button.detail-photo-hit:focus-visible {
 .photo-viewer-actions {
   display: flex;
   gap: 0.5rem;
-  padding: 0.65rem 0.85rem 0;
+  padding: 0.85rem 0.85rem 0;
   background: transparent;
 }
 

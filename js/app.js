@@ -106,10 +106,16 @@ function initApp() {
     );
     activeLinkShareToken = String(initialRoute.token);
   } else if (initialRoute.view === "stop" && initialRoute.id) {
+    const stopRoute = { view: "stop", id: initialRoute.id };
+    if (initialRoute.linkToken) {
+      const q = new URLSearchParams();
+      q.set("l", initialRoute.linkToken);
+      stopRoute.params = q;
+    }
     history.replaceState(
-      { busRoute: busRouteHistoryState(initialRoute) },
+      { busRoute: busRouteHistoryState(stopRoute) },
       "",
-      window.busRoutes.path(initialRoute)
+      window.busRoutes.path(stopRoute)
     );
   } else if (initialRoute.view === "share") {
     history.replaceState(
@@ -1654,20 +1660,11 @@ function bindBusHistory() {
 }
 
 function goBackOrList() {
-  const route =
-    typeof window.busRoutes?.parse === "function" ? window.busRoutes.parse() : { view: "list" };
-  if (window.busRoutes?.isSubView?.(route)) {
-    if (window.history.length > 1) {
-      history.back();
-      return;
-    }
-    activeStopId = null;
-    activePhotoId = null;
-    linkViewStop = null;
-    activeLinkShareToken = null;
-    showListView({ replaceRoute: true });
-    setBusStatus("");
-    return;
+  const viewerDialog = document.querySelector("#photo-viewer");
+  if (viewerDialog?.open) {
+    photoViewerHistoryPushed = false;
+    viewerDialog.close();
+    restorePhotoViewerPageScroll();
   }
   activeStopId = null;
   activePhotoId = null;
@@ -2447,9 +2444,12 @@ function renderStopDetailForStop(stop, opts = {}) {
     if (opts.linkToken) {
       commitBusRoute({ view: "link", token: opts.linkToken });
     } else {
-      const q = new URLSearchParams();
-      if (stop.name) q.set("n", stop.name);
-      commitBusRoute({ view: "stop", id: stop.id, params: q });
+      const route = { view: "stop", id: stop.id };
+      const parsed =
+        typeof window.busRoutes?.parse === "function" ? window.busRoutes.parse() : null;
+      const sameStop =
+        parsed?.view === "stop" && String(parsed.id) === String(stop.id);
+      commitBusRoute(route, { replace: sameStop });
     }
   }
 }

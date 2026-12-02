@@ -1,6 +1,6 @@
 /**
  * Path 라우팅 — PWA 뒤로가기·정류장 URL (핫플첩과 동일 방식)
- * / 목록 · /stop/{id} 내 정류장 · /l/{token} 공유 링크 · /share 앱 공유하기
+ * / 목록 · /stop/{고유id} 내 정류장(이름 변경해도 id 동일) · /l/{token} 공유 링크 · /share 앱 공유하기
  * 예전 #/… 해시 주소도 읽고 곧바로 path 로 맞춤
  */
 (function (global) {

@@ -2106,7 +2106,24 @@ function setAppTitleVisible(visible) {
   else updateHomeIntroChrome();
 }
 
+/** 목록·상세는 같은 document 스크롤 — 화면 전환 시 맨 위로 */
+function scrollBusMainToTop() {
+  if (
+    document.body.classList.contains("bus-modal-scroll-lock") ||
+    document.body.classList.contains("photo-viewer-lock")
+  ) {
+    return;
+  }
+  window.scrollTo(0, 0);
+}
+
 function showListView(opts = {}) {
+  const detail = document.querySelector("#view-detail");
+  const share = document.querySelector("#view-app-share");
+  const fromSubView =
+    Boolean(detail && !detail.hasAttribute("hidden")) ||
+    Boolean(share && !share.hasAttribute("hidden"));
+
   linkViewStop = null;
   activeLinkShareToken = null;
   syncDetailReadOnly(false);
@@ -2122,15 +2139,20 @@ function showListView(opts = {}) {
   if (!opts.skipRoute) {
     commitBusRoute({ view: "list" }, { replace: Boolean(opts.replaceRoute) });
   }
+  if (fromSubView) scrollBusMainToTop();
 }
 
 function showDetailView() {
+  const list = document.querySelector("#view-list");
+  const enteringFromList = Boolean(list && !list.hasAttribute("hidden"));
+
   collapseListPanelDetails();
   setAppTitleVisible(false);
   document.querySelector("#view-list")?.setAttribute("hidden", "");
   document.querySelector("#view-app-share")?.setAttribute("hidden", "");
   document.querySelector("#view-detail")?.removeAttribute("hidden");
   syncHomeIntroForCurrentView();
+  if (enteringFromList) scrollBusMainToTop();
 }
 
 function getAppPublicShareUrl() {

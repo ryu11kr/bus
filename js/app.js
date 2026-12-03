@@ -509,6 +509,9 @@ function bindBusUi() {
     replacePhotoId = null;
     pendingPhotoLabelEditId = null;
     pendingNewStopName = null;
+    if (action === "new-photo-label" && draft && newName) {
+      busFormDialogHistoryPushed = false;
+    }
     photoLabelDialog?.close();
     syncBusFormModalScrollLock();
 
@@ -647,11 +650,42 @@ function abortBusFormDialogSession() {
   }
 }
 
-function syncBusFormDialogHistoryAfterClose() {
+/**
+ * @param {string} [closedDialogId]
+ */
+function syncBusFormDialogHistoryAfterClose(closedDialogId = "") {
   if (busFormDialogClosingFromPopstate) return;
   if (isBusFormDialogOpen()) return;
-  if (!busFormDialogHistoryPushed) return;
+
+  const statusDialogClosed = closedDialogId === "bus-status-dialog";
+
+  if (!busFormDialogHistoryPushed) {
+    if (statusDialogClosed) {
+      restoreBusMainVisibility();
+      ensureActiveStopDetailView();
+    }
+    return;
+  }
   busFormDialogHistoryPushed = false;
+
+  if (statusDialogClosed && activeStopId && !linkViewStop) {
+    busRouteSync = false;
+    try {
+      const route = { view: "stop", id: activeStopId };
+      history.replaceState(
+        { busRoute: busRouteHistoryState(route) },
+        "",
+        window.busRoutes.path(route)
+      );
+    } catch (err) {
+      console.error(err);
+    }
+    busRouteSync = true;
+    restoreBusMainVisibility();
+    renderStopDetail(activeStopId, { skipRoute: true });
+    return;
+  }
+
   busRouteSync = false;
   try {
     history.back();
@@ -659,6 +693,11 @@ function syncBusFormDialogHistoryAfterClose() {
     console.error(err);
   }
   busRouteSync = true;
+
+  if (statusDialogClosed) {
+    restoreBusMainVisibility();
+    ensureActiveStopDetailView();
+  }
 }
 
 function pushBusFormDialogHistoryEntry() {
@@ -717,7 +756,7 @@ function bindBusFormModalScrollLock() {
     const dlg = document.querySelector(`#${id}`);
     dlg?.addEventListener("close", () => {
       syncBusFormModalScrollLock();
-      syncBusFormDialogHistoryAfterClose();
+      syncBusFormDialogHistoryAfterClose(dlg.id);
     });
   }
 }
@@ -1366,6 +1405,22 @@ function syncBusMainVisibility() {
   const main = document.querySelector("#app");
   if (!main || !document.body.classList.contains("bus-app")) return;
   main.hidden = true;
+}
+
+function restoreBusMainVisibility() {
+  const main = document.querySelector("#app");
+  if (!main || !document.body.classList.contains("bus-app")) return;
+  main.hidden = false;
+}
+
+function ensureActiveStopDetailView() {
+  if (!activeStopId || linkViewStop) return;
+  const stop = busStops.find((s) => s.id === activeStopId);
+  if (!stop) return;
+  const detail = document.querySelector("#view-detail");
+  if (detail?.hasAttribute("hidden")) {
+    renderStopDetail(activeStopId, { skipRoute: true });
+  }
 }
 
 function setBusStatus(message) {
@@ -2336,13 +2391,7 @@ function renderStopList() {
     name.textContent = stop.name;
     name.title = stop.name;
 
-    const dateText = formatStopDate(stop.updatedAt);
-    const date = document.createElement("time");
-    date.className = "stop-card-date";
-    date.dateTime = stop.updatedAt || "";
-    date.textContent = dateText;
-
-    row.append(name, date);
+    row.append(name);
     btn.append(row);
     btn.addEventListener("click", () => {
       activeStopId = stop.id;
@@ -2552,16 +2601,6 @@ function renderStopDetailForStop(stop, opts = {}) {
         parsed?.view === "stop" && String(parsed.id) === String(stop.id);
       commitBusRoute(route, { replace: sameStop });
     }
-  }
-}
-
-function formatStopDate(iso) {
-  try {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return "";
-    return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
-  } catch {
-    return "";
   }
 }
 

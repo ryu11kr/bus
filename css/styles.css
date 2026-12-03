@@ -1348,12 +1348,9 @@ footer {
   color: #999
 }
 
-/* 버튼 안에서도 이름 열이 줄어들도록 grid + minmax(0,1fr) */
+/* 버튼 안에서도 이름이 줄어들도록 minmax(0,1fr) */
 .stop-card-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(4.75rem, max-content);
-  column-gap: 0.75rem;
-  align-items: center;
+  display: block;
   width: 100%;
   min-width: 0;
 }
@@ -1368,17 +1365,6 @@ footer {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.stop-card-date {
-  justify-self: end;
-  font-size: clamp(0.98rem, 3.4vw, 1.08rem);
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--brand-ink);
-  opacity: 0.88;
-  white-space: nowrap;
-  text-align: right;
 }
 
 /* 설치된 앱(standalone 등)에서 설치 버튼 이중 차단 */

@@ -585,6 +585,10 @@ let photoViewerScrollLockY = 0;
 /** 크게보기 열 때 pushState — 뒤로가기는 뷰어만 닫고 상세(뷰) 화면 유지 */
 let photoViewerHistoryPushed = false;
 
+/** 정류장 이름·애칭 등 입력 dialog — 뒤로가기는 dialog만 닫고 현재 화면 유지 */
+let busFormDialogHistoryPushed = false;
+let busFormDialogClosingFromPopstate = false;
+
 let busFormModalScrollLockY = 0;
 let busFormModalScrollLockBound = false;
 
@@ -622,11 +626,99 @@ function syncBusFormModalScrollLock() {
   }
 }
 
+function abortBusFormDialogSession() {
+  const stopNameOpen = document.querySelector("#stop-name-dialog")?.open;
+  const photoLabelOpen = document.querySelector("#photo-label-dialog")?.open;
+  if (stopNameOpen) {
+    pendingStopDraft = null;
+    pendingStopAction = null;
+    replaceStopId = null;
+    replacePhotoId = null;
+    pendingNewStopName = null;
+  } else if (photoLabelOpen) {
+    if (pendingStopAction === "new-photo-label") {
+      pendingStopDraft = null;
+      pendingNewStopName = null;
+    }
+    pendingStopAction = null;
+    replaceStopId = null;
+    replacePhotoId = null;
+    pendingPhotoLabelEditId = null;
+  }
+}
+
+function syncBusFormDialogHistoryAfterClose() {
+  if (busFormDialogClosingFromPopstate) return;
+  if (isBusFormDialogOpen()) return;
+  if (!busFormDialogHistoryPushed) return;
+  busFormDialogHistoryPushed = false;
+  busRouteSync = false;
+  try {
+    history.back();
+  } catch (err) {
+    console.error(err);
+  }
+  busRouteSync = true;
+}
+
+function pushBusFormDialogHistoryEntry() {
+  if (busFormDialogHistoryPushed) return;
+  try {
+    const route =
+      typeof window.busRoutes?.parse === "function" ? window.busRoutes.parse() : { view: "list" };
+    const base = history.state && typeof history.state === "object" ? history.state : {};
+    history.pushState(
+      { ...base, busFormDialog: true, busRoute: busRouteHistoryState(route) },
+      "",
+      location.href
+    );
+    busFormDialogHistoryPushed = true;
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+function closeOpenBusFormDialogs({ syncHistory = false, abortFlow = false } = {}) {
+  if (!isBusFormDialogOpen()) return false;
+  if (abortFlow) abortBusFormDialogSession();
+  const hadHistory = busFormDialogHistoryPushed;
+  busFormDialogHistoryPushed = false;
+  busFormDialogClosingFromPopstate = true;
+  for (const id of ["stop-name-dialog", "photo-label-dialog", "bus-status-dialog"]) {
+    const dlg = document.querySelector(`#${id}`);
+    if (dlg?.open) dlg.close();
+  }
+  busFormDialogClosingFromPopstate = false;
+  syncBusFormModalScrollLock();
+  if (syncHistory && hadHistory) {
+    busRouteSync = false;
+    try {
+      history.back();
+    } catch (err) {
+      console.error(err);
+    }
+    busRouteSync = true;
+  }
+  return true;
+}
+
+function closeBusFormDialogsFromPopstate() {
+  return closeOpenBusFormDialogs({ syncHistory: false, abortFlow: true });
+}
+
+function closeBusFormDialogsForNavigation() {
+  return closeOpenBusFormDialogs({ syncHistory: false, abortFlow: true });
+}
+
 function bindBusFormModalScrollLock() {
   if (busFormModalScrollLockBound) return;
   busFormModalScrollLockBound = true;
   for (const id of ["stop-name-dialog", "photo-label-dialog", "bus-status-dialog"]) {
-    document.querySelector(`#${id}`)?.addEventListener("close", syncBusFormModalScrollLock);
+    const dlg = document.querySelector(`#${id}`);
+    dlg?.addEventListener("close", () => {
+      syncBusFormModalScrollLock();
+      syncBusFormDialogHistoryAfterClose();
+    });
   }
 }
 
@@ -673,6 +765,7 @@ function showBusStatusModal(message) {
   if (dialog.open) dialog.close();
   dialog.showModal();
   syncBusFormModalScrollLock();
+  pushBusFormDialogHistoryEntry();
   okBtn.focus();
 }
 
@@ -1133,6 +1226,7 @@ function openPhotoLabelDialog(currentLabel) {
   input.value = currentLabel || "";
   dialog.showModal();
   syncBusFormModalScrollLock();
+  pushBusFormDialogHistoryEntry();
   input.focus();
 }
 
@@ -1159,6 +1253,7 @@ function openNameDialog(mode, values) {
   stopInput.value = v.stopName || "";
   dialog.showModal();
   syncBusFormModalScrollLock();
+  pushBusFormDialogHistoryEntry();
   stopInput.focus();
 }
 
@@ -1638,6 +1733,10 @@ function bindBusHistory() {
       busRouteSync = true;
       return;
     }
+    if (closeBusFormDialogsFromPopstate()) {
+      busRouteSync = true;
+      return;
+    }
     busRouteSync = false;
     const route =
       typeof window.busRoutes?.parse === "function" ? window.busRoutes.parse() : { view: "list" };
@@ -1666,6 +1765,7 @@ function goBackOrList() {
     viewerDialog.close();
     restorePhotoViewerPageScroll();
   }
+  if (closeBusFormDialogsForNavigation()) return;
   activeStopId = null;
   activePhotoId = null;
   linkViewStop = null;
@@ -1676,6 +1776,7 @@ function goBackOrList() {
 
 function navigateBusRoute(route, { skipRoute = false } = {}) {
   closePhotoViewerIfOpen();
+  closeBusFormDialogsForNavigation();
   if (!route || route.view === "list") {
     activeStopId = null;
     activePhotoId = null;

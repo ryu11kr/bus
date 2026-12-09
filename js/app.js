@@ -73,6 +73,12 @@ let activeLinkShareToken = null;
 function initApp() {
   if (!document.body.classList.contains("bus-app")) return;
 
+  try {
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  } catch {
+    /* ignore */
+  }
+
   loadBusState();
   bindBusUi();
   bindBusFormModalScrollLock();
@@ -93,8 +99,9 @@ function initApp() {
   }
   const initialRoute =
     typeof window.busRoutes?.parse === "function" ? window.busRoutes.parse() : { view: "list" };
+  const preserveScrollOnBoot = peekBusPendingScrollY() != null;
   busRouteSync = false;
-  navigateBusRoute(initialRoute, { skipRoute: true });
+  navigateBusRoute(initialRoute, { skipRoute: true, preserveScroll: preserveScrollOnBoot });
   if (initialRoute.view === "list") {
     commitBusRoute(initialRoute, { replace: true });
     renderStopList();
@@ -130,12 +137,52 @@ function initApp() {
   busRouteSync = true;
   syncHomeIntroForCurrentView();
   updateInstallButtonVisibility();
+  restoreBusPendingScrollAfterBoot();
+  maybeShowAppUpdateCompleteDialog();
 }
 
 const APP_VERSION_SEEN_KEY = "bus-app-version-seen-build";
 const APP_UPDATE_COMPLETE_KEY = "bus-show-update-complete";
+const BUS_PENDING_SCROLL_Y_KEY = "bus-pending-scroll-y";
 let appVersionPollId = null;
 let appUpdateCompleteDialogBound = false;
+
+function persistBusScrollForReload() {
+  try {
+    const y = captureBusPageScrollAnchor();
+    sessionStorage.setItem(BUS_PENDING_SCROLL_Y_KEY, String(y));
+  } catch {
+    /* ignore */
+  }
+}
+
+function peekBusPendingScrollY() {
+  try {
+    const raw = sessionStorage.getItem(BUS_PENDING_SCROLL_Y_KEY);
+    if (raw == null) return null;
+    const y = Number(raw);
+    return Number.isFinite(y) && y >= 0 ? y : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearBusPendingScrollY() {
+  try {
+    sessionStorage.removeItem(BUS_PENDING_SCROLL_Y_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+function restoreBusPendingScrollAfterBoot() {
+  const y = peekBusPendingScrollY();
+  if (y == null) return;
+  busPageScrollAnchorY = y;
+  busFormModalScrollLockY = y;
+  photoViewerScrollLockY = y;
+  reinforceBusPageScrollAnchor();
+}
 
 function markAppUpdateCompletePending() {
   try {
@@ -156,6 +203,29 @@ function maybeShowAppUpdateCompleteDialog() {
   const okBtn = document.querySelector("#app-update-complete-ok");
   if (!dialog || !okBtn) return;
 
+  const releaseAppUpdateCompleteScrollLock = () => {
+    const y = busPageScrollAnchorY || busFormModalScrollLockY;
+    if (document.body.classList.contains("bus-modal-scroll-lock")) {
+      document.body.classList.remove("bus-modal-scroll-lock");
+      clearBusPageScrollLockStyleIfIdle();
+      busPageScrollAnchorY = y;
+      window.scrollTo(0, y);
+      reinforceBusPageScrollAnchor();
+    }
+    clearBusPendingScrollY();
+  };
+
+  const lockForAppUpdateCompleteDialog = () => {
+    const y = peekBusPendingScrollY() ?? captureBusPageScrollAnchor();
+    busFormModalScrollLockY = y;
+    busPageScrollAnchorY = y;
+    window.scrollTo(0, y);
+    if (!document.body.classList.contains("photo-viewer-lock")) {
+      document.body.classList.add("bus-modal-scroll-lock");
+      document.body.style.top = `-${y}px`;
+    }
+  };
+
   if (!appUpdateCompleteDialogBound) {
     appUpdateCompleteDialogBound = true;
     okBtn.addEventListener("click", () => {
@@ -165,14 +235,20 @@ function maybeShowAppUpdateCompleteDialog() {
       event.preventDefault();
       dialog.close();
     });
+    dialog.addEventListener("close", () => {
+      releaseAppUpdateCompleteScrollLock();
+    });
   }
 
   const banner = document.querySelector("#app-update-banner");
   if (banner) banner.hidden = true;
 
   if (typeof dialog.showModal === "function") {
+    restoreBusPendingScrollAfterBoot();
+    lockForAppUpdateCompleteDialog();
     dialog.showModal();
     okBtn.focus();
+    reinforceBusPageScrollAnchor();
   }
 }
 
@@ -180,7 +256,6 @@ function bindAppUpdateUi() {
   document.querySelector("#app-update-apply")?.addEventListener("click", () => {
     applyAppUpdate();
   });
-  maybeShowAppUpdateCompleteDialog();
   bootstrapAppVersionCheck().catch(() => {});
   if (appVersionPollId) clearInterval(appVersionPollId);
   appVersionPollId = window.setInterval(() => {
@@ -327,6 +402,7 @@ async function applyAppUpdate() {
         commitSha: pendingSha || null,
       });
     }
+    persistBusScrollForReload();
     markAppUpdateCompletePending();
     const url = new URL(location.href);
     url.searchParams.set("v", pending || String(Date.now()));
@@ -593,7 +669,17 @@ let busFormDialogHistoryPushed = false;
 let busFormDialogClosingFromPopstate = false;
 
 let busFormModalScrollLockY = 0;
+/** 모달·히스토리·리로드 공통 스크롤 복귀 기준 */
+let busPageScrollAnchorY = 0;
 let busFormModalScrollLockBound = false;
+
+function isAppUpdateCompleteDialogOpen() {
+  return Boolean(document.querySelector("#app-update-complete-dialog")?.open);
+}
+
+function isBusFormModalScrollLockHeldByDialog() {
+  return isBusFormDialogOpen() || isAppUpdateCompleteDialogOpen();
+}
 
 function isBusFormDialogOpen() {
   const ids = ["stop-name-dialog", "photo-label-dialog", "bus-status-dialog"];
@@ -636,7 +722,7 @@ function clearBusPageScrollLockStyleIfIdle() {
 }
 
 function queueBusPageScrollRestore(y) {
-  const target = Number.isFinite(y) ? y : 0;
+  const target = Number.isFinite(y) ? y : busPageScrollAnchorY;
   const apply = () => {
     if (
       document.body.classList.contains("bus-modal-scroll-lock") ||
@@ -649,13 +735,40 @@ function queueBusPageScrollRestore(y) {
   requestAnimationFrame(() => requestAnimationFrame(apply));
 }
 
+function captureBusPageScrollAnchor() {
+  const pending = peekBusPendingScrollY();
+  const y = pending != null ? pending : readBusDocumentScrollY();
+  busPageScrollAnchorY = Number.isFinite(y) ? y : 0;
+  photoViewerScrollLockY = busPageScrollAnchorY;
+  busFormModalScrollLockY = busPageScrollAnchorY;
+  return busPageScrollAnchorY;
+}
+
+function reinforceBusPageScrollAnchor() {
+  const y = busPageScrollAnchorY;
+  if (!Number.isFinite(y)) return;
+  const apply = () => {
+    if (
+      document.body.classList.contains("bus-modal-scroll-lock") ||
+      document.body.classList.contains("photo-viewer-lock")
+    ) {
+      return;
+    }
+    window.scrollTo(0, y);
+  };
+  apply();
+  queueBusPageScrollRestore(y);
+  window.setTimeout(apply, 50);
+  window.setTimeout(() => queueBusPageScrollRestore(y), 150);
+}
+
 function syncBusFormModalScrollLock() {
-  if (isBusFormDialogOpen()) {
+  if (isBusFormModalScrollLockHeldByDialog()) {
     if (
       !document.body.classList.contains("bus-modal-scroll-lock") &&
       !document.body.classList.contains("photo-viewer-lock")
     ) {
-      busFormModalScrollLockY = readBusDocumentScrollY();
+      busFormModalScrollLockY = captureBusPageScrollAnchor();
       document.body.classList.add("bus-modal-scroll-lock");
       document.body.style.top = `-${busFormModalScrollLockY}px`;
     }
@@ -666,11 +779,12 @@ function syncBusFormModalScrollLock() {
     document.body.classList.contains("bus-modal-scroll-lock") &&
     !document.body.classList.contains("photo-viewer-lock")
   ) {
-    const y = busFormModalScrollLockY;
+    const y = busFormModalScrollLockY || busPageScrollAnchorY;
+    busPageScrollAnchorY = y;
     document.body.classList.remove("bus-modal-scroll-lock");
     clearBusPageScrollLockStyleIfIdle();
     window.scrollTo(0, y);
-    queueBusPageScrollRestore(y);
+    reinforceBusPageScrollAnchor();
   }
 }
 
@@ -764,7 +878,8 @@ function closeOpenBusFormDialogs({ syncHistory = false, abortFlow = false } = {}
   busFormDialogClosingFromPopstate = false;
   syncBusFormModalScrollLock();
   if (syncHistory && hadHistory) {
-    const savedScrollY = busFormModalScrollLockY || readBusDocumentScrollY();
+    const savedScrollY = busFormModalScrollLockY || captureBusPageScrollAnchor();
+    busPageScrollAnchorY = savedScrollY;
     busRouteSync = false;
     try {
       history.back();
@@ -772,7 +887,7 @@ function closeOpenBusFormDialogs({ syncHistory = false, abortFlow = false } = {}
       console.error(err);
     }
     busRouteSync = true;
-    queueBusPageScrollRestore(savedScrollY);
+    reinforceBusPageScrollAnchor();
   }
   return true;
 }
@@ -858,14 +973,15 @@ function showBusStatusModal(message) {
 
 function lockPageForPhotoViewer() {
   if (document.body.classList.contains("photo-viewer-lock")) return;
-  photoViewerScrollLockY = readBusDocumentScrollY();
+  photoViewerScrollLockY = captureBusPageScrollAnchor();
   document.body.classList.add("photo-viewer-lock");
   document.body.style.top = `-${photoViewerScrollLockY}px`;
 }
 
 function unlockPageForPhotoViewer() {
   if (!document.body.classList.contains("photo-viewer-lock")) return;
-  const y = photoViewerScrollLockY;
+  const y = photoViewerScrollLockY || busPageScrollAnchorY;
+  busPageScrollAnchorY = y;
   document.body.classList.remove("photo-viewer-lock");
   clearBusPageScrollLockStyleIfIdle();
   window.scrollTo(0, y);
@@ -1060,15 +1176,14 @@ function bindPhotoViewer() {
   }
 
   function closePhotoViewer() {
-    const savedScrollY = readBusDocumentScrollY();
-    photoViewerScrollLockY = savedScrollY;
+    const savedScrollY = captureBusPageScrollAnchor();
     const syncHistory = photoViewerHistoryPushed;
     if (syncHistory) photoViewerHistoryPushed = false;
     dialog.close();
     if (syncHistory) {
       popPhotoViewerHistoryEntry(savedScrollY);
     } else {
-      queueBusPageScrollRestore(savedScrollY);
+      reinforceBusPageScrollAnchor();
     }
   }
 
@@ -1788,12 +1903,14 @@ function pushPhotoViewerHistoryEntry() {
 }
 
 function restorePhotoViewerPageScroll() {
-  queueBusPageScrollRestore(photoViewerScrollLockY);
+  reinforceBusPageScrollAnchor();
 }
 
 /** UI로 사진 크게보기 pushState 한 단계 되돌림 */
 function popPhotoViewerHistoryEntry(savedScrollY) {
-  const y = Number.isFinite(savedScrollY) ? savedScrollY : photoViewerScrollLockY;
+  const y = Number.isFinite(savedScrollY) ? savedScrollY : captureBusPageScrollAnchor();
+  busPageScrollAnchorY = y;
+  photoViewerScrollLockY = y;
   busRouteSync = false;
   try {
     history.back();
@@ -1801,12 +1918,13 @@ function popPhotoViewerHistoryEntry(savedScrollY) {
     console.error(err);
   }
   busRouteSync = true;
-  queueBusPageScrollRestore(y);
+  reinforceBusPageScrollAnchor();
 }
 
 /** UI로 팝업을 닫을 때 pushState 한 단계만 되돌림 (뒤로가기는 popstate에서 별도 처리) */
 function popBusFormDialogHistoryEntry() {
-  const savedScrollY = busFormModalScrollLockY || readBusDocumentScrollY();
+  const savedScrollY = busFormModalScrollLockY || captureBusPageScrollAnchor();
+  busPageScrollAnchorY = savedScrollY;
   busRouteSync = false;
   try {
     history.back();
@@ -1814,7 +1932,7 @@ function popBusFormDialogHistoryEntry() {
     console.error(err);
   }
   busRouteSync = true;
-  queueBusPageScrollRestore(savedScrollY);
+  reinforceBusPageScrollAnchor();
 }
 
 function getActiveLinkShareToken() {
@@ -1840,8 +1958,7 @@ function isBusDetailAlreadyActive(route) {
 function closePhotoViewerIfOpen() {
   const dialog = document.querySelector("#photo-viewer");
   if (!dialog?.open) return;
-  const savedScrollY = readBusDocumentScrollY();
-  photoViewerScrollLockY = savedScrollY;
+  const savedScrollY = captureBusPageScrollAnchor();
   if (photoViewerHistoryPushed) {
     photoViewerHistoryPushed = false;
     dialog.close();
@@ -1849,7 +1966,7 @@ function closePhotoViewerIfOpen() {
     return;
   }
   dialog.close();
-  queueBusPageScrollRestore(savedScrollY);
+  reinforceBusPageScrollAnchor();
 }
 
 function bindBusHistory() {
@@ -1857,10 +1974,9 @@ function bindBusHistory() {
     const viewerDialog = document.querySelector("#photo-viewer");
     if (viewerDialog?.open) {
       photoViewerHistoryPushed = false;
-      const savedScrollY = readBusDocumentScrollY();
-      photoViewerScrollLockY = savedScrollY;
+      const savedScrollY = captureBusPageScrollAnchor();
       viewerDialog.close();
-      queueBusPageScrollRestore(savedScrollY);
+      reinforceBusPageScrollAnchor();
       busRouteSync = true;
       return;
     }
@@ -1904,7 +2020,7 @@ function goBackOrList() {
   setBusStatus("");
 }
 
-function navigateBusRoute(route, { skipRoute = false } = {}) {
+function navigateBusRoute(route, { skipRoute = false, preserveScroll = false } = {}) {
   closePhotoViewerIfOpen();
   closeBusFormDialogsForNavigation();
   if (!route || route.view === "list") {
@@ -1930,7 +2046,7 @@ function navigateBusRoute(route, { skipRoute = false } = {}) {
       activeStopId = stop.id;
       linkViewStop = null;
       activeLinkShareToken = null;
-      renderStopDetail(stop.id, { skipRoute });
+      renderStopDetail(stop.id, { skipRoute, preserveScroll });
       return;
     }
     if (route.linkToken) {
@@ -2217,7 +2333,7 @@ function showListView(opts = {}) {
   if (fromSubView) scrollBusMainToTop();
 }
 
-function showDetailView() {
+function showDetailView(opts = {}) {
   const list = document.querySelector("#view-list");
   const enteringFromList = Boolean(list && !list.hasAttribute("hidden"));
 
@@ -2227,7 +2343,7 @@ function showDetailView() {
   document.querySelector("#view-app-share")?.setAttribute("hidden", "");
   document.querySelector("#view-detail")?.removeAttribute("hidden");
   syncHomeIntroForCurrentView();
-  if (enteringFromList) scrollBusMainToTop();
+  if (enteringFromList && !opts.preserveScroll) scrollBusMainToTop();
 }
 
 function getAppPublicShareUrl() {
@@ -2566,7 +2682,7 @@ function renderStopDetailForStop(stop, opts = {}) {
     activePhotoId = photos[photos.length - 1].id;
   }
 
-  showDetailView();
+  showDetailView({ preserveScroll: Boolean(opts.preserveScroll) });
   syncDetailReadOnly(readOnly);
   const title = document.querySelector("#detail-stop-name");
   const meta = document.querySelector("#detail-updated");

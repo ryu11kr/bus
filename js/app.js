@@ -1270,9 +1270,8 @@ function openPhotoLabelDialog(currentLabel) {
       "버스 번호나 평일·주말처럼, 이 시간표 사진만 구분할 이름을 적어 주세요.";
   }
   input.value = currentLabel || "";
-  document.querySelectorAll(".bus-status").forEach((el) => {
-    el.textContent = "";
-  });
+  const detailStatus = document.querySelector("#view-detail #bus-status");
+  if (detailStatus) detailStatus.textContent = "";
   dialog.showModal();
   syncBusFormModalScrollLock();
   pushBusFormDialogHistoryEntry();
@@ -1300,9 +1299,8 @@ function openNameDialog(mode, values) {
   }
   stopInput.setAttribute("required", "");
   stopInput.value = v.stopName || "";
-  document.querySelectorAll(".bus-status").forEach((el) => {
-    el.textContent = "";
-  });
+  const detailStatus = document.querySelector("#view-detail #bus-status");
+  if (detailStatus) detailStatus.textContent = "";
   dialog.showModal();
   syncBusFormModalScrollLock();
   pushBusFormDialogHistoryEntry();
@@ -1449,9 +1447,8 @@ function setBusStatus(message) {
   }
   const statusDialog = document.querySelector("#bus-status-dialog");
 
-  document.querySelectorAll(".bus-status").forEach((el) => {
-    el.textContent = showInline ? text : "";
-  });
+  const detailStatus = document.querySelector("#view-detail #bus-status");
+  if (detailStatus) detailStatus.textContent = showInline ? text : "";
   syncBusMainVisibility();
 
   if (!text) {

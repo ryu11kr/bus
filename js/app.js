@@ -606,13 +606,56 @@ function isOtherBusModalScrollLockOpen() {
   return Boolean(share?.open || hint?.open);
 }
 
+function scrollYFromBodyTopStyle() {
+  const top = document.body.style.top;
+  if (!top || top === "auto") return NaN;
+  const n = parseFloat(top);
+  return Number.isFinite(n) ? Math.abs(n) : NaN;
+}
+
+/** position:fixed 잠금 중에도 실제 document 스크롤 위치 */
+function readBusDocumentScrollY() {
+  const fromTop = scrollYFromBodyTopStyle();
+  if (document.body.classList.contains("photo-viewer-lock")) {
+    return Number.isFinite(fromTop) ? fromTop : photoViewerScrollLockY;
+  }
+  if (document.body.classList.contains("bus-modal-scroll-lock")) {
+    return Number.isFinite(fromTop) ? fromTop : busFormModalScrollLockY;
+  }
+  return window.scrollY || document.documentElement.scrollTop || 0;
+}
+
+function clearBusPageScrollLockStyleIfIdle() {
+  if (
+    document.body.classList.contains("bus-modal-scroll-lock") ||
+    document.body.classList.contains("photo-viewer-lock")
+  ) {
+    return;
+  }
+  document.body.style.top = "";
+}
+
+function queueBusPageScrollRestore(y) {
+  const target = Number.isFinite(y) ? y : 0;
+  const apply = () => {
+    if (
+      document.body.classList.contains("bus-modal-scroll-lock") ||
+      document.body.classList.contains("photo-viewer-lock")
+    ) {
+      return;
+    }
+    window.scrollTo(0, target);
+  };
+  requestAnimationFrame(() => requestAnimationFrame(apply));
+}
+
 function syncBusFormModalScrollLock() {
   if (isBusFormDialogOpen()) {
     if (
       !document.body.classList.contains("bus-modal-scroll-lock") &&
       !document.body.classList.contains("photo-viewer-lock")
     ) {
-      busFormModalScrollLockY = window.scrollY || 0;
+      busFormModalScrollLockY = readBusDocumentScrollY();
       document.body.classList.add("bus-modal-scroll-lock");
       document.body.style.top = `-${busFormModalScrollLockY}px`;
     }
@@ -623,9 +666,11 @@ function syncBusFormModalScrollLock() {
     document.body.classList.contains("bus-modal-scroll-lock") &&
     !document.body.classList.contains("photo-viewer-lock")
   ) {
+    const y = busFormModalScrollLockY;
     document.body.classList.remove("bus-modal-scroll-lock");
-    document.body.style.top = "";
-    window.scrollTo(0, busFormModalScrollLockY);
+    clearBusPageScrollLockStyleIfIdle();
+    window.scrollTo(0, y);
+    queueBusPageScrollRestore(y);
   }
 }
 
@@ -719,6 +764,7 @@ function closeOpenBusFormDialogs({ syncHistory = false, abortFlow = false } = {}
   busFormDialogClosingFromPopstate = false;
   syncBusFormModalScrollLock();
   if (syncHistory && hadHistory) {
+    const savedScrollY = busFormModalScrollLockY || readBusDocumentScrollY();
     busRouteSync = false;
     try {
       history.back();
@@ -726,6 +772,7 @@ function closeOpenBusFormDialogs({ syncHistory = false, abortFlow = false } = {}
       console.error(err);
     }
     busRouteSync = true;
+    queueBusPageScrollRestore(savedScrollY);
   }
   return true;
 }
@@ -810,15 +857,18 @@ function showBusStatusModal(message) {
 }
 
 function lockPageForPhotoViewer() {
-  photoViewerScrollLockY = window.scrollY || 0;
+  if (document.body.classList.contains("photo-viewer-lock")) return;
+  photoViewerScrollLockY = readBusDocumentScrollY();
   document.body.classList.add("photo-viewer-lock");
   document.body.style.top = `-${photoViewerScrollLockY}px`;
 }
 
 function unlockPageForPhotoViewer() {
+  if (!document.body.classList.contains("photo-viewer-lock")) return;
+  const y = photoViewerScrollLockY;
   document.body.classList.remove("photo-viewer-lock");
-  document.body.style.top = "";
-  window.scrollTo(0, photoViewerScrollLockY);
+  clearBusPageScrollLockStyleIfIdle();
+  window.scrollTo(0, y);
 }
 
 /** 상세 화면 사진 — 전체 화면 핀치·팬 (이 레이어만) */
@@ -1010,18 +1060,15 @@ function bindPhotoViewer() {
   }
 
   function closePhotoViewer() {
+    const savedScrollY = readBusDocumentScrollY();
+    photoViewerScrollLockY = savedScrollY;
     const syncHistory = photoViewerHistoryPushed;
     if (syncHistory) photoViewerHistoryPushed = false;
     dialog.close();
     if (syncHistory) {
-      busRouteSync = false;
-      try {
-        history.back();
-      } catch (err) {
-        console.error(err);
-      }
-      busRouteSync = true;
-      restorePhotoViewerPageScroll();
+      popPhotoViewerHistoryEntry(savedScrollY);
+    } else {
+      queueBusPageScrollRestore(savedScrollY);
     }
   }
 
@@ -1741,25 +1788,12 @@ function pushPhotoViewerHistoryEntry() {
 }
 
 function restorePhotoViewerPageScroll() {
-  restoreBusPageScrollY(photoViewerScrollLockY);
+  queueBusPageScrollRestore(photoViewerScrollLockY);
 }
 
-/** 이름·애칭·알림 팝업 닫을 때 잠금 해제 전 저장한 document 스크롤 */
-function restoreBusPageScrollY(y) {
-  requestAnimationFrame(() => {
-    if (
-      document.body.classList.contains("bus-modal-scroll-lock") ||
-      document.body.classList.contains("photo-viewer-lock")
-    ) {
-      return;
-    }
-    window.scrollTo(0, y);
-  });
-}
-
-/** UI로 팝업을 닫을 때 pushState 한 단계만 되돌림 (뒤로가기는 popstate에서 별도 처리) */
-function popBusFormDialogHistoryEntry() {
-  const savedScrollY = busFormModalScrollLockY;
+/** UI로 사진 크게보기 pushState 한 단계 되돌림 */
+function popPhotoViewerHistoryEntry(savedScrollY) {
+  const y = Number.isFinite(savedScrollY) ? savedScrollY : photoViewerScrollLockY;
   busRouteSync = false;
   try {
     history.back();
@@ -1767,7 +1801,20 @@ function popBusFormDialogHistoryEntry() {
     console.error(err);
   }
   busRouteSync = true;
-  restoreBusPageScrollY(savedScrollY);
+  queueBusPageScrollRestore(y);
+}
+
+/** UI로 팝업을 닫을 때 pushState 한 단계만 되돌림 (뒤로가기는 popstate에서 별도 처리) */
+function popBusFormDialogHistoryEntry() {
+  const savedScrollY = busFormModalScrollLockY || readBusDocumentScrollY();
+  busRouteSync = false;
+  try {
+    history.back();
+  } catch (err) {
+    console.error(err);
+  }
+  busRouteSync = true;
+  queueBusPageScrollRestore(savedScrollY);
 }
 
 function getActiveLinkShareToken() {
@@ -1793,20 +1840,16 @@ function isBusDetailAlreadyActive(route) {
 function closePhotoViewerIfOpen() {
   const dialog = document.querySelector("#photo-viewer");
   if (!dialog?.open) return;
+  const savedScrollY = readBusDocumentScrollY();
+  photoViewerScrollLockY = savedScrollY;
   if (photoViewerHistoryPushed) {
     photoViewerHistoryPushed = false;
     dialog.close();
-    busRouteSync = false;
-    try {
-      history.back();
-    } catch (err) {
-      console.error(err);
-    }
-    busRouteSync = true;
-    restorePhotoViewerPageScroll();
+    popPhotoViewerHistoryEntry(savedScrollY);
     return;
   }
   dialog.close();
+  queueBusPageScrollRestore(savedScrollY);
 }
 
 function bindBusHistory() {
@@ -1814,8 +1857,10 @@ function bindBusHistory() {
     const viewerDialog = document.querySelector("#photo-viewer");
     if (viewerDialog?.open) {
       photoViewerHistoryPushed = false;
+      const savedScrollY = readBusDocumentScrollY();
+      photoViewerScrollLockY = savedScrollY;
       viewerDialog.close();
-      restorePhotoViewerPageScroll();
+      queueBusPageScrollRestore(savedScrollY);
       busRouteSync = true;
       return;
     }
@@ -3237,6 +3282,8 @@ window.busAppGetLocalStopState = function busAppGetLocalStopState() {
 };
 
 window.setBusStatus = setBusStatus;
+window.busAppReadDocumentScrollY = readBusDocumentScrollY;
+window.busAppQueuePageScrollRestore = queueBusPageScrollRestore;
 
 window.busAppClearAllLocalData = function busAppClearAllLocalData() {
   busStops = [];

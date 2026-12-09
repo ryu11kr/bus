@@ -60,10 +60,17 @@ function isBusFormNameOrLabelDialogOpen() {
   return Boolean(stopName?.open || photoLabel?.open || statusDialog?.open);
 }
 
+function readShareModalScrollY() {
+  if (typeof window.busAppReadDocumentScrollY === "function") {
+    return window.busAppReadDocumentScrollY();
+  }
+  return window.scrollY || document.documentElement.scrollTop || 0;
+}
+
 function syncBusShareModalScrollLock() {
   if (isBusShareModalOpen()) {
     if (!document.body.classList.contains("bus-modal-scroll-lock")) {
-      modalScrollLockY = window.scrollY || 0;
+      modalScrollLockY = readShareModalScrollY();
       document.body.classList.add("bus-modal-scroll-lock");
       document.body.style.top = `-${modalScrollLockY}px`;
     }
@@ -71,9 +78,18 @@ function syncBusShareModalScrollLock() {
   }
   if (isBusFormNameOrLabelDialogOpen()) return;
   if (document.body.classList.contains("bus-modal-scroll-lock")) {
+    const y = modalScrollLockY;
     document.body.classList.remove("bus-modal-scroll-lock");
-    document.body.style.top = "";
-    window.scrollTo(0, modalScrollLockY);
+    if (
+      !document.body.classList.contains("photo-viewer-lock") &&
+      !document.querySelector("#photo-viewer")?.open
+    ) {
+      document.body.style.top = "";
+    }
+    window.scrollTo(0, y);
+    if (typeof window.busAppQueuePageScrollRestore === "function") {
+      window.busAppQueuePageScrollRestore(y);
+    }
   }
 }
 

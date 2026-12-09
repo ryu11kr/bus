@@ -204,12 +204,10 @@ function maybeShowAppUpdateCompleteDialog() {
   if (!dialog || !okBtn) return;
 
   const releaseAppUpdateCompleteScrollLock = () => {
-    const y = busPageScrollAnchorY || busFormModalScrollLockY;
     if (document.body.classList.contains("bus-modal-scroll-lock")) {
+      busPageScrollAnchorY = busPageScrollAnchorY || busFormModalScrollLockY;
       document.body.classList.remove("bus-modal-scroll-lock");
       clearBusPageScrollLockStyleIfIdle();
-      busPageScrollAnchorY = y;
-      window.scrollTo(0, y);
       reinforceBusPageScrollAnchor();
     }
     clearBusPendingScrollY();
@@ -244,7 +242,6 @@ function maybeShowAppUpdateCompleteDialog() {
   if (banner) banner.hidden = true;
 
   if (typeof dialog.showModal === "function") {
-    restoreBusPendingScrollAfterBoot();
     lockForAppUpdateCompleteDialog();
     dialog.showModal();
     okBtn.focus();
@@ -692,6 +689,8 @@ function isOtherBusModalScrollLockOpen() {
   return Boolean(share?.open || hint?.open);
 }
 
+/* --- document 스크롤 잠금·복원 (모달·사진 뷰어·업데이트·히스토리) --- */
+
 function scrollYFromBodyTopStyle() {
   const top = document.body.style.top;
   if (!top || top === "auto") return NaN;
@@ -779,11 +778,9 @@ function syncBusFormModalScrollLock() {
     document.body.classList.contains("bus-modal-scroll-lock") &&
     !document.body.classList.contains("photo-viewer-lock")
   ) {
-    const y = busFormModalScrollLockY || busPageScrollAnchorY;
-    busPageScrollAnchorY = y;
+    busPageScrollAnchorY = busFormModalScrollLockY || busPageScrollAnchorY;
     document.body.classList.remove("bus-modal-scroll-lock");
     clearBusPageScrollLockStyleIfIdle();
-    window.scrollTo(0, y);
     reinforceBusPageScrollAnchor();
   }
 }
@@ -814,10 +811,7 @@ function syncBusFormDialogHistoryAfterClose(closedDialogId = "") {
   const statusDialogClosed = closedDialogId === "bus-status-dialog";
 
   if (!busFormDialogHistoryPushed) {
-    if (statusDialogClosed) {
-      restoreBusMainVisibility();
-      ensureActiveStopDetailView();
-    }
+    if (statusDialogClosed) ensureActiveStopDetailView();
     return;
   }
   busFormDialogHistoryPushed = false;
@@ -835,17 +829,13 @@ function syncBusFormDialogHistoryAfterClose(closedDialogId = "") {
       console.error(err);
     }
     busRouteSync = true;
-    restoreBusMainVisibility();
     renderStopDetail(activeStopId, { skipRoute: true });
     return;
   }
 
   popBusFormDialogHistoryEntry();
 
-  if (statusDialogClosed) {
-    restoreBusMainVisibility();
-    ensureActiveStopDetailView();
-  }
+  if (statusDialogClosed) ensureActiveStopDetailView();
 }
 
 function pushBusFormDialogHistoryEntry() {
@@ -921,21 +911,14 @@ function isBusStopInputDialogOpen() {
   );
 }
 
-/**
- * 진행·이름/애칭 입력 단계는 인라인(.bus-status), 그 외 안내·완료·오류는 팝업(#bus-status-dialog).
- * @param {string} text
- */
+/** 완료·오류는 팝업, 사진 처리 진행 문구만 상세 인라인 */
 function shouldBusStatusUseModal(text) {
   if (!text) return false;
   if (text === "이름을 바꿨습니다.") return true;
   if (/…/.test(text) || /중입니다/.test(text)) return false;
-  if (text.startsWith("이제 이 사진 애칭")) return false;
-  if (text.startsWith("보정을 마쳤습니다")) return false;
-  if (text === "이 사진 애칭(버스 번호 등)을 적어 주세요.") return false;
   return true;
 }
 
-/** 이름·애칭 입력 팝업이 열려 있으면 바닥 인라인 문구는 숨김 (팝업 안내만 사용) */
 function shouldBusStatusShowInline(text) {
   if (!text || shouldBusStatusUseModal(text)) return false;
   if (isBusStopInputDialogOpen()) return false;
@@ -980,11 +963,10 @@ function lockPageForPhotoViewer() {
 
 function unlockPageForPhotoViewer() {
   if (!document.body.classList.contains("photo-viewer-lock")) return;
-  const y = photoViewerScrollLockY || busPageScrollAnchorY;
-  busPageScrollAnchorY = y;
+  busPageScrollAnchorY = photoViewerScrollLockY || busPageScrollAnchorY;
   document.body.classList.remove("photo-viewer-lock");
   clearBusPageScrollLockStyleIfIdle();
-  window.scrollTo(0, y);
+  reinforceBusPageScrollAnchor();
 }
 
 /** 상세 화면 사진 — 전체 화면 핀치·팬 (이 레이어만) */
@@ -1426,8 +1408,7 @@ function openPhotoLabelDialog(currentLabel) {
       "버스 번호나 평일·주말처럼, 이 시간표 사진만 구분할 이름을 적어 주세요.";
   }
   input.value = currentLabel || "";
-  const detailStatus = document.querySelector("#view-detail #bus-status");
-  if (detailStatus) detailStatus.textContent = "";
+  clearDetailInlineBusStatus();
   dialog.showModal();
   syncBusFormModalScrollLock();
   pushBusFormDialogHistoryEntry();
@@ -1455,8 +1436,7 @@ function openNameDialog(mode, values) {
   }
   stopInput.setAttribute("required", "");
   stopInput.value = v.stopName || "";
-  const detailStatus = document.querySelector("#view-detail #bus-status");
-  if (detailStatus) detailStatus.textContent = "";
+  clearDetailInlineBusStatus();
   dialog.showModal();
   syncBusFormModalScrollLock();
   pushBusFormDialogHistoryEntry();
@@ -1568,16 +1548,9 @@ function saveBusState(opts = {}) {
   }
 }
 
-function syncBusMainVisibility() {
-  const main = document.querySelector("#app");
-  if (!main || !document.body.classList.contains("bus-app")) return;
-  main.hidden = true;
-}
-
-function restoreBusMainVisibility() {
-  const main = document.querySelector("#app");
-  if (!main || !document.body.classList.contains("bus-app")) return;
-  main.hidden = false;
+function clearDetailInlineBusStatus() {
+  const el = document.querySelector("#view-detail #bus-status");
+  if (el) el.textContent = "";
 }
 
 function ensureActiveStopDetailView() {
@@ -1605,7 +1578,6 @@ function setBusStatus(message) {
 
   const detailStatus = document.querySelector("#view-detail #bus-status");
   if (detailStatus) detailStatus.textContent = showInline ? text : "";
-  syncBusMainVisibility();
 
   if (!text) {
     if (statusDialog?.open) statusDialog.close();
@@ -1902,10 +1874,6 @@ function pushPhotoViewerHistoryEntry() {
   }
 }
 
-function restorePhotoViewerPageScroll() {
-  reinforceBusPageScrollAnchor();
-}
-
 /** UI로 사진 크게보기 pushState 한 단계 되돌림 */
 function popPhotoViewerHistoryEntry(savedScrollY) {
   const y = Number.isFinite(savedScrollY) ? savedScrollY : captureBusPageScrollAnchor();
@@ -2009,7 +1977,7 @@ function goBackOrList() {
   if (viewerDialog?.open) {
     photoViewerHistoryPushed = false;
     viewerDialog.close();
-    restorePhotoViewerPageScroll();
+    reinforceBusPageScrollAnchor();
   }
   if (closeBusFormDialogsForNavigation()) return;
   activeStopId = null;
@@ -2525,10 +2493,8 @@ function updateInstallButtonVisibility() {
 
 function updateHomeIntroChrome() {
   const lede = document.querySelector("#app-lede");
-  const divider = document.querySelector("#app-home-divider");
   const hasStops = busStops.length > 0;
   if (lede) lede.hidden = hasStops;
-  if (divider) divider.hidden = !hasStops;
 }
 
 /** 목록(메인)만 상단 안내 박스 노출 — 뷰·공유 등 서브화면에서는 숨김 */
@@ -2536,10 +2502,8 @@ function syncHomeIntroForCurrentView() {
   const list = document.querySelector("#view-list");
   const onHomeList = list && !list.hasAttribute("hidden");
   const lede = document.querySelector("#app-lede");
-  const divider = document.querySelector("#app-home-divider");
   if (!onHomeList) {
     if (lede) lede.hidden = true;
-    if (divider) divider.hidden = true;
     return;
   }
   updateHomeIntroChrome();
@@ -3162,7 +3126,7 @@ function bindServiceWorker() {
   }
 
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (reloadOnControllerChange) location.reload();
+    if (reloadOnControllerChange && !photoPipelineBusy) location.reload();
   });
 
   syncServiceWorker().catch((error) => {

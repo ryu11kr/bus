@@ -528,16 +528,6 @@ footer {
   display: none;
 }
 
-.app-home-divider {
-  margin: 0 0 1rem;
-  border: none;
-  border-top: 1px solid var(--line);
-}
-
-.app-home-divider[hidden] {
-  display: none;
-}
-
 .resp-br {
   display: none;
 }
@@ -1537,8 +1527,7 @@ footer {
 }
 
 body.bus-hide-app-title .bus-wrap > #app-title,
-body.bus-hide-app-title .bus-wrap > #app-lede,
-body.bus-hide-app-title .bus-wrap > #app-home-divider {
+body.bus-hide-app-title .bus-wrap > #app-lede {
   display: none;
 }
 
@@ -1548,7 +1537,6 @@ body.bus-hide-app-title .wrap.bus-wrap {
 
 body.bus-link-share-page .app-name,
 body.bus-link-share-page .app-guide,
-body.bus-link-share-page .app-home-divider,
 body.bus-link-share-page #app-update-banner {
   display: none !important;
 }
@@ -1579,7 +1567,6 @@ body.bus-link-share-page .detail-stop-name {
 
 body.bus-link-loading .app-name,
 body.bus-link-loading .app-guide,
-body.bus-link-loading .app-home-divider,
 body.bus-link-loading #app-update-banner,
 body.bus-link-loading #view-list,
 body.bus-link-loading #view-detail,

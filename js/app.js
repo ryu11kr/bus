@@ -2326,11 +2326,8 @@ function isIosTouchDevice() {
 /** @param {{ url: string, caption: string }} opts */
 async function invokeNativeShareSheet(opts) {
   const { url, caption } = opts;
-  if (isIosTouchDevice()) {
-    await navigator.share({ url, title: caption });
-    return;
-  }
-  await navigator.share({ title: caption, text: caption, url });
+  /** 카톡(Android) 등은 title·text 둘 다 넣으면 캡션을 이어 붙여 두 번 보임 — title+url 만 */
+  await navigator.share({ url, title: caption });
 }
 
 async function shareActiveStopLink() {

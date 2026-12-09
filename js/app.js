@@ -1,7 +1,6 @@
 ﻿/** @type {{ cachePrefix?: string; name?: string; description?: string } | null} */
 let pwaConfig = null;
 
-const installBtn = document.querySelector("#install-btn");
 const updateBtn = document.querySelector("#update-btn");
 const installHint = document.querySelector("#install-hint");
 const cacheList = document.querySelector("#cache-list");
@@ -11,8 +10,6 @@ const displayState = document.querySelector("#display-state");
 const swState = document.querySelector("#sw-state");
 const swVersion = document.querySelector("#sw-version");
 
-/** @type {BeforeInstallPromptEvent | null} */
-let deferredPrompt = window.__pwaDeferredInstall || null;
 let registration = null;
 let reloadOnControllerChange = false;
 let versionPollId = null;
@@ -30,7 +27,9 @@ async function init() {
   applyConfigToHero();
   renderNetwork();
   renderDisplayMode();
-  bindInstall();
+  void import("./bus-pwa-install.js").then((m) => {
+    m.initBusPwaInstall({ setStatus: setBusStatus });
+  });
   bindServiceWorker();
   initApp();
   window.addEventListener("online", renderNetwork);
@@ -136,7 +135,6 @@ function initApp() {
   }
   busRouteSync = true;
   syncHomeIntroForCurrentView();
-  updateInstallButtonVisibility();
   restoreBusPendingScrollAfterBoot();
   maybeShowAppUpdateCompleteDialog();
 }
@@ -2415,82 +2413,6 @@ function bindAppShareUi() {
   });
 }
 
-const PWA_INSTALLED_STORAGE_KEY = "bus-pwa-installed-v1";
-
-/** @type {boolean | null} */
-let pwaInstalledRelatedProbe = null;
-
-function markPwaInstalledLocally() {
-  try {
-    localStorage.setItem(PWA_INSTALLED_STORAGE_KEY, "1");
-  } catch {
-    /* ignore */
-  }
-}
-
-function isPwaMarkedInstalled() {
-  try {
-    return localStorage.getItem(PWA_INSTALLED_STORAGE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function isPwaHomeScreenLaunch() {
-  try {
-    return new URLSearchParams(window.location.search).get("source") === "pwa";
-  } catch {
-    return false;
-  }
-}
-
-function isAppStandaloneInstalled() {
-  if (window.navigator.standalone === true) return true;
-  const modes = ["standalone", "fullscreen", "minimal-ui", "window-controls-overlay"];
-  return modes.some((mode) => window.matchMedia(`(display-mode: ${mode})`).matches);
-}
-
-function shouldHidePwaInstallButton() {
-  if (isAppStandaloneInstalled()) {
-    markPwaInstalledLocally();
-    return true;
-  }
-  if (isPwaHomeScreenLaunch()) {
-    markPwaInstalledLocally();
-    return true;
-  }
-  if (isPwaMarkedInstalled()) return true;
-  if (pwaInstalledRelatedProbe === true) return true;
-  return false;
-}
-
-async function probePwaInstalledRelatedApps() {
-  if (pwaInstalledRelatedProbe !== null) return;
-  pwaInstalledRelatedProbe = false;
-  if (typeof navigator.getInstalledRelatedApps !== "function") return;
-  try {
-    const related = await navigator.getInstalledRelatedApps();
-    if (related?.length > 0) {
-      pwaInstalledRelatedProbe = true;
-      markPwaInstalledLocally();
-    }
-  } catch {
-    /* ignore */
-  } finally {
-    updateInstallButtonVisibility();
-  }
-}
-
-function updateInstallButtonVisibility() {
-  if (!installBtn) return;
-  if (shouldHidePwaInstallButton()) {
-    installBtn.hidden = true;
-    return;
-  }
-  const canPrompt = Boolean(deferredPrompt || window.__pwaDeferredInstall);
-  installBtn.hidden = !canPrompt;
-}
-
 function updateHomeIntroChrome() {
   const lede = document.querySelector("#app-lede");
   const hasStops = busStops.length > 0;
@@ -2970,145 +2892,6 @@ function renderDisplayMode() {
     || window.navigator.standalone === true;
   displayState.textContent = installed ? "설치된 앱" : "브라우저 탭";
   displayState.dataset.state = installed ? "installed" : "browser";
-}
-
-function onInstallPromptAvailable(event) {
-  deferredPrompt = event || window.__pwaDeferredInstall || null;
-  if (installBtn) installBtn.disabled = false;
-  updateInstallButtonVisibility();
-}
-
-function getManualInstallHint() {
-  const ua = navigator.userAgent || "";
-  if (/iPhone|iPad|iPod/i.test(ua)) {
-    return "아이폰: 하단 공유(↑) → '홈 화면에 추가'를 눌러 주세요.";
-  }
-  if (/SamsungBrowser/i.test(ua)) {
-    return "삼성 인터넷: 메뉴(≡) → '현재 페이지 추가' → '홈 화면'을 눌러 주세요.";
-  }
-  return "크롬·엣지: 메뉴(⋮) → '앱 설치' 또는 '홈 화면에 추가'를 눌러 주세요.";
-}
-
-async function waitForInstallPrompt(maxMs) {
-  if (deferredPrompt) return deferredPrompt;
-  if ("serviceWorker" in navigator) {
-    try {
-      await navigator.serviceWorker.ready;
-    } catch {
-      /* ignore */
-    }
-  }
-  const deadline = Date.now() + maxMs;
-  while (!deferredPrompt && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 120));
-    if (window.__pwaDeferredInstall) {
-      onInstallPromptAvailable(window.__pwaDeferredInstall);
-    }
-  }
-  return deferredPrompt;
-}
-
-/** @returns {Promise<"accepted" | "dismissed" | "unavailable">} */
-async function triggerPwaInstall() {
-  await waitForInstallPrompt(3500);
-  if (!deferredPrompt) return "unavailable";
-  deferredPrompt.prompt();
-  const { outcome } = await deferredPrompt.userChoice;
-  deferredPrompt = null;
-  window.__pwaDeferredInstall = null;
-  updateInstallButtonVisibility();
-  if (outcome === "accepted") {
-    markPwaInstalledLocally();
-    if (installBtn) installBtn.disabled = true;
-  } else if (installBtn) {
-    installBtn.disabled = false;
-  }
-  if (outcome === "accepted") return "accepted";
-  return "dismissed";
-}
-
-let pwaInstallGuideDialogBound = false;
-
-function bindPwaInstallGuideDialog() {
-  const dialog = document.querySelector("#pwa-install-guide-dialog");
-  const okBtn = document.querySelector("#pwa-install-guide-ok");
-  if (!dialog || !okBtn || pwaInstallGuideDialogBound) return;
-  pwaInstallGuideDialogBound = true;
-  okBtn.addEventListener("click", () => {
-    dialog.dataset.confirmed = "1";
-    if (dialog.open) dialog.close();
-  });
-  dialog.addEventListener("cancel", (event) => {
-    event.preventDefault();
-    if (dialog.open) dialog.close();
-  });
-}
-
-function showPwaInstallGuideDialog() {
-  return new Promise((resolve) => {
-    const dialog = document.querySelector("#pwa-install-guide-dialog");
-    const okBtn = document.querySelector("#pwa-install-guide-ok");
-    if (!dialog || !okBtn) {
-      resolve(true);
-      return;
-    }
-    bindPwaInstallGuideDialog();
-    delete dialog.dataset.confirmed;
-    const onClose = () => {
-      dialog.removeEventListener("close", onClose);
-      resolve(dialog.dataset.confirmed === "1");
-      delete dialog.dataset.confirmed;
-    };
-    dialog.addEventListener("close", onClose);
-    if (typeof dialog.showModal === "function") {
-      dialog.showModal();
-      okBtn.focus();
-    } else {
-      resolve(window.confirm(
-        "앱을 설치하신 경우에는 설치된 앱에서 서비스를 이용하시길 권장합니다."
-      ));
-    }
-  });
-}
-
-function bindInstall() {
-  window.addEventListener("pwa-install-available", () => {
-    onInstallPromptAvailable(window.__pwaDeferredInstall);
-  });
-  window.addEventListener("beforeinstallprompt", (event) => {
-    event.preventDefault();
-    window.__pwaDeferredInstall = event;
-    onInstallPromptAvailable(event);
-  });
-  if (window.__pwaDeferredInstall) {
-    onInstallPromptAvailable(window.__pwaDeferredInstall);
-  }
-
-  installBtn?.addEventListener("click", async () => {
-    const proceed = await showPwaInstallGuideDialog();
-    if (!proceed) return;
-    setBusStatus("앱 설치를 준비하는 중…");
-    try {
-      const result = await triggerPwaInstall();
-      setBusStatus("");
-      if (result === "unavailable") {
-        setBusStatus(getManualInstallHint());
-      }
-    } catch (error) {
-      setBusStatus("");
-      console.error(error);
-    }
-  });
-
-  window.addEventListener("appinstalled", () => {
-    deferredPrompt = null;
-    window.__pwaDeferredInstall = null;
-    markPwaInstalledLocally();
-    renderDisplayMode();
-    updateInstallButtonVisibility();
-  });
-
-  void probePwaInstalledRelatedApps();
 }
 
 function bindServiceWorker() {

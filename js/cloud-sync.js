@@ -432,7 +432,11 @@ async function initGoogleAuthUi(client, cfg) {
     try {
       const { error } = await client.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: authRedirectUrl() },
+        options: {
+          redirectTo: authRedirectUrl(),
+          /** iOS는 구글 세션이 남으면 계정 선택을 건너뛰는 경우가 많음 — Android와 같이 고르게 */
+          queryParams: { prompt: "select_account" },
+        },
       });
       if (error) throw error;
     } catch (error) {

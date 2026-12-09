@@ -33,6 +33,17 @@ async function init() {
     m.initBusPwaInstall({ setStatus: setBusStatus });
   });
   bindServiceWorker();
+  if (window.BusLocalStore) {
+    try {
+      await window.BusLocalStore.ready();
+      await loadBusStateAsync();
+    } catch (error) {
+      console.error(error);
+      busStops = [];
+    }
+  } else {
+    loadBusState();
+  }
   initApp();
   window.addEventListener("online", renderNetwork);
   window.addEventListener("offline", renderNetwork);
@@ -69,6 +80,10 @@ let busRouteSync = true;
 let linkViewStop = null;
 /** 카톡 등 /l/ 링크로 연 뷰 — 뷰어 닫을 때 히스토리 복구용 */
 let activeLinkShareToken = null;
+/** @type {string | null} */
+let lastStateUpdatedAt = null;
+/** @type {Promise<unknown> | null} */
+let persistBusStateQueue = null;
 
 /** 새 앱 로직은 이 함수에 넣으세요. */
 function initApp() {
@@ -80,7 +95,6 @@ function initApp() {
     /* ignore */
   }
 
-  loadBusState();
   bindBusUi();
   bindBusFormModalScrollLock();
   bindBusStatusDialog();
@@ -494,7 +508,7 @@ function bindBusUi() {
     busStops = busStops.filter((s) => s.id !== stop.id);
     activeStopId = null;
     saveBusState();
-    showListView();
+    showListView({ replaceRoute: true });
     renderStopList();
     setBusStatus("정류장을 삭제했습니다.");
   });
@@ -931,7 +945,13 @@ function bindBusStatusDialog() {
   if (!dialog || !okBtn || busStatusDialogBound) return;
   busStatusDialogBound = true;
   okBtn.addEventListener("click", () => {
-    if (dialog.open) dialog.close();
+    if (!dialog.open) return;
+    const onClosed = () => {
+      dialog.removeEventListener("close", onClosed);
+      if (!isBusFormDialogOpen()) syncBusFormModalScrollLock();
+    };
+    dialog.addEventListener("close", onClosed);
+    dialog.close();
   });
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
@@ -950,7 +970,6 @@ function showBusStatusModal(message) {
   if (dialog.open) dialog.close();
   dialog.showModal();
   syncBusFormModalScrollLock();
-  pushBusFormDialogHistoryEntry();
   okBtn.focus();
 }
 
@@ -1443,6 +1462,45 @@ function openNameDialog(mode, values) {
   stopInput.focus();
 }
 
+function applyLoadedBusSnapshot(data) {
+  if (!data || !Array.isArray(data.stops)) {
+    busStops = [];
+    return;
+  }
+  lastStateUpdatedAt =
+    typeof data.stateUpdatedAt === "string" && data.stateUpdatedAt ? data.stateUpdatedAt : null;
+  busStops = data.stops
+    .filter((s) => {
+      if (!s || typeof s.name !== "string") return false;
+      return Boolean(getStopPhotos(s).length || typeof s.photoThumb === "string");
+    })
+    .map((s) => {
+      const stop = {
+        id: String(s.id || newStopId()),
+        name: s.name,
+        photoThumb: typeof s.photoThumb === "string" ? s.photoThumb : "",
+        ocrText: typeof s.ocrText === "string" ? s.ocrText : "",
+        sections: Array.isArray(s.sections) ? s.sections : [],
+        photos: Array.isArray(s.photos) ? s.photos : [],
+        updatedAt: s.updatedAt || new Date().toISOString(),
+      };
+      return normalizeStopPhotos(stop);
+    });
+}
+
+async function loadBusStateAsync() {
+  const data = await window.BusLocalStore.read();
+  if (data && Array.isArray(data.stops)) {
+    applyLoadedBusSnapshot(data);
+    return;
+  }
+  migrateLegacyBusStorage();
+  if (busStops.length) {
+    await persistBusStateToStore();
+  }
+}
+
+/** IndexedDB 미지원 환경 fallback */
 function loadBusState() {
   try {
     const raw = localStorage.getItem(BUS_STORAGE_KEY);
@@ -1450,26 +1508,7 @@ function loadBusState() {
       migrateLegacyBusStorage();
       return;
     }
-    const data = JSON.parse(raw);
-    if (Array.isArray(data.stops)) {
-      busStops = data.stops
-        .filter((s) => {
-          if (!s || typeof s.name !== "string") return false;
-          return Boolean(getStopPhotos(s).length || typeof s.photoThumb === "string");
-        })
-        .map((s) => {
-          const stop = {
-            id: String(s.id || newStopId()),
-            name: s.name,
-            photoThumb: typeof s.photoThumb === "string" ? s.photoThumb : "",
-            ocrText: typeof s.ocrText === "string" ? s.ocrText : "",
-            sections: Array.isArray(s.sections) ? s.sections : [],
-            photos: Array.isArray(s.photos) ? s.photos : [],
-            updatedAt: s.updatedAt || new Date().toISOString(),
-          };
-          return normalizeStopPhotos(stop);
-        });
-    }
+    applyLoadedBusSnapshot(JSON.parse(raw));
   } catch {
     busStops = [];
   }
@@ -1497,13 +1536,14 @@ function migrateLegacyBusStorage() {
         updatedAt: new Date().toISOString(),
       }),
     ];
-    saveBusState();
+    void persistBusStateToStore();
     localStorage.removeItem("bus-timetable-v1");
   } catch {
   }
 }
 
 function readPersistedStateUpdatedAt() {
+  if (lastStateUpdatedAt) return lastStateUpdatedAt;
   try {
     const raw = localStorage.getItem(BUS_STORAGE_KEY);
     if (!raw) return null;
@@ -1516,25 +1556,39 @@ function readPersistedStateUpdatedAt() {
   }
 }
 
+function computeNextStateUpdatedAt(opts = {}) {
+  const signedIn =
+    typeof window.busAppIsCloudSignedIn === "function" && window.busAppIsCloudSignedIn();
+  if (signedIn) return new Date().toISOString();
+  if (opts.listOrderChanged) return new Date().toISOString();
+  return readPersistedStateUpdatedAt() || new Date().toISOString();
+}
+
+function buildBusSnapshotPayload(stateUpdatedAt) {
+  return { version: 4, stops: busStops, stateUpdatedAt };
+}
+
+async function writeBusSnapshotPayload(payload) {
+  if (window.BusLocalStore) {
+    await window.BusLocalStore.write(payload);
+    return;
+  }
+  try {
+    localStorage.setItem(BUS_STORAGE_KEY, JSON.stringify(payload));
+  } catch (error) {
+    throw error;
+  }
+}
+
 /**
  * @param {{ listOrderChanged?: boolean }} [opts]
  */
-function saveBusState(opts = {}) {
+async function persistBusStateToStore(opts = {}) {
+  const stateUpdatedAt = computeNextStateUpdatedAt(opts);
+  lastStateUpdatedAt = stateUpdatedAt;
+  const payload = buildBusSnapshotPayload(stateUpdatedAt);
   try {
-    const signedIn =
-      typeof window.busAppIsCloudSignedIn === "function" && window.busAppIsCloudSignedIn();
-    let stateUpdatedAt;
-    if (signedIn) {
-      stateUpdatedAt = new Date().toISOString();
-    } else if (opts.listOrderChanged) {
-      stateUpdatedAt = new Date().toISOString();
-    } else {
-      stateUpdatedAt = readPersistedStateUpdatedAt() || new Date().toISOString();
-    }
-    localStorage.setItem(
-      BUS_STORAGE_KEY,
-      JSON.stringify({ version: 3, stops: busStops, stateUpdatedAt })
-    );
+    await writeBusSnapshotPayload(payload);
     if (!window.__busCloudSyncApplying) {
       window.dispatchEvent(new CustomEvent("bus-local-state-saved"));
     }
@@ -1542,10 +1596,20 @@ function saveBusState(opts = {}) {
   } catch (error) {
     console.error(error);
     setBusStatus(
-      "저장 공간이 부족합니다. 정류장을 줄이거나 브라우저 데이터를 비운 뒤 다시 시도해 주세요."
+      "기기에 저장하지 못했습니다. 저장 공간을 확인하거나 정류장·사진을 줄인 뒤 다시 시도해 주세요."
     );
     return false;
   }
+}
+
+/**
+ * @param {{ listOrderChanged?: boolean }} [opts]
+ */
+function saveBusState(opts = {}) {
+  const run = () => persistBusStateToStore(opts);
+  persistBusStateQueue = (persistBusStateQueue || Promise.resolve()).then(run);
+  persistBusStateQueue.catch((error) => console.error(error));
+  return true;
 }
 
 function clearDetailInlineBusStatus() {
@@ -1781,7 +1845,7 @@ function deletePhotoFromStop(stop, photoId) {
     activeStopId = null;
     activePhotoId = null;
     saveBusState();
-    showListView();
+    showListView({ replaceRoute: true });
     renderStopList();
     setBusStatus("정류장을 삭제했습니다.");
     return;
@@ -2021,15 +2085,23 @@ function navigateBusRoute(route, { skipRoute = false, preserveScroll = false } =
       openStopFromLinkToken(route.linkToken, { skipRoute });
       return;
     }
-    const name = route.params?.get("n") || "";
-    setBusStatus(
-      name
-        ? `「${name}」은 예전 링크입니다. 보낸 분에게 「정류장 링크 공유」로 새 링크를 받아 주세요.`
-        : "옛 링크입니다. 「정류장 링크 공유」로 만든 새 주소를 열어 주세요."
-    );
+    const legacyName = route.params?.get("n") || "";
     activeStopId = null;
     activePhotoId = null;
-    showListView({ skipRoute, replaceRoute: true });
+    busRouteSync = false;
+    try {
+      commitBusRoute({ view: "list" }, { replace: true });
+    } finally {
+      busRouteSync = true;
+    }
+    showListView({ skipRoute: true, replaceRoute: true });
+    if (legacyName) {
+      setBusStatus(
+        `「${legacyName}」은 예전 링크입니다. 보낸 분에게 「정류장 링크 공유」로 새 링크를 받아 주세요.`
+      );
+    } else {
+      setBusStatus("이 정류장은 목록에 없습니다.");
+    }
   }
 }
 
@@ -3216,13 +3288,11 @@ function normalizeBusStopsFromCloud(stops) {
 }
 
 window.busAppGetLocalStopState = function busAppGetLocalStopState() {
-  try {
-    const raw = localStorage.getItem(BUS_STORAGE_KEY);
-    if (!raw) return { version: 2, stops: [] };
-    return JSON.parse(raw);
-  } catch {
-    return { version: 2, stops: [] };
-  }
+  return {
+    version: 4,
+    stops: busStops,
+    stateUpdatedAt: lastStateUpdatedAt || readPersistedStateUpdatedAt() || new Date().toISOString(),
+  };
 };
 
 window.setBusStatus = setBusStatus;
@@ -3233,34 +3303,43 @@ window.busAppClearAllLocalData = function busAppClearAllLocalData() {
   busStops = [];
   activeStopId = null;
   activePhotoId = null;
+  lastStateUpdatedAt = null;
   try {
     localStorage.removeItem(BUS_STORAGE_KEY);
     localStorage.removeItem("bus-timetable-v1");
   } catch {
     /* ignore */
   }
-  showListView();
+  if (window.BusLocalStore) {
+    void window.BusLocalStore.clear().catch((error) => console.error(error));
+  }
+  showListView({ replaceRoute: true });
   renderStopList();
   updateHomeIntroChrome();
   notifyBusStopsChanged();
 };
 
-window.busAppApplyCloudStops = function busAppApplyCloudStops(stops, meta) {
-  busStops = normalizeBusStopsFromCloud(stops);
+window.busAppApplyCloudStops = async function busAppApplyCloudStops(stops, meta) {
+  const previousStops = busStops;
+  const previousUpdatedAt = lastStateUpdatedAt;
+  const normalized = normalizeBusStopsFromCloud(stops);
   const stateUpdatedAt =
     typeof meta?.stateUpdatedAt === "string" && meta.stateUpdatedAt
       ? meta.stateUpdatedAt
       : new Date().toISOString();
+  const payload = { version: 4, stops: normalized, stateUpdatedAt };
+
   window.__busCloudSyncApplying = true;
   try {
-    localStorage.setItem(
-      BUS_STORAGE_KEY,
-      JSON.stringify({ version: 3, stops: busStops, stateUpdatedAt })
-    );
+    await writeBusSnapshotPayload(payload);
+    busStops = normalized;
+    lastStateUpdatedAt = stateUpdatedAt;
   } catch (error) {
     console.error(error);
+    busStops = previousStops;
+    lastStateUpdatedAt = previousUpdatedAt;
     setBusStatus(
-      "저장 공간이 부족합니다. 정류장을 줄이거나 브라우저 데이터를 비운 뒤 다시 시도해 주세요."
+      "기기에 저장하지 못했습니다. 저장 공간을 확인하거나 정류장·사진을 줄인 뒤 다시 시도해 주세요."
     );
     return false;
   } finally {
@@ -3272,8 +3351,13 @@ window.busAppApplyCloudStops = function busAppApplyCloudStops(stops, meta) {
     if (still) renderStopDetail(activeStopId);
     else {
       activeStopId = null;
-      showListView();
+      showListView({ replaceRoute: true });
     }
   }
   return true;
+};
+
+window.busAppFlushLocalState = function busAppFlushLocalState() {
+  if (!persistBusStateQueue) return Promise.resolve(true);
+  return persistBusStateQueue.then(() => true).catch(() => false);
 };

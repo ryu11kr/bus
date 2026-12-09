@@ -11,6 +11,7 @@ const APP_SHELL = [
   "./css/styles.css",
   "./js/stop-photos.js",
   "./js/bus-routes.js",
+  "./js/bus-local-store.js",
   "./js/app.js",
   "./js/bus-pwa-install.js",
   "./js/cloud-sync.js",

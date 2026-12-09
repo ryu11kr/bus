@@ -5,6 +5,10 @@ export const BUS_PHOTOS_BUCKET = "bus-photos";
 export const CLOUD_MAX_STOPS = 30;
 
 export function getLocalBusStopCount() {
+  if (typeof window.busAppGetLocalStopState === "function") {
+    const data = window.busAppGetLocalStopState();
+    return Array.isArray(data?.stops) ? data.stops.length : 0;
+  }
   try {
     const raw = localStorage.getItem(BUS_STORAGE_KEY);
     if (!raw) return 0;
@@ -358,22 +362,24 @@ export async function pullAndMergeCloudState(client, userId) {
         const merged = filterValidStops(localStops);
         window.__busCloudSyncApplying = true;
         try {
-          applyLocal(merged, { stateUpdatedAt: new Date().toISOString() });
+          const applied = await applyLocal(merged, { stateUpdatedAt: new Date().toISOString() });
+          if (applied === false) return false;
         } finally {
           window.__busCloudSyncApplying = false;
         }
         scheduleCloudPush(client, userId, 400);
-        return;
+        return true;
       }
       window.__busCloudSyncApplying = true;
       try {
-        applyLocal([], {
+        const applied = await applyLocal([], {
           stateUpdatedAt: new Date(remoteListAt || Date.now()).toISOString(),
         });
+        if (applied === false) return false;
       } finally {
         window.__busCloudSyncApplying = false;
       }
-      return;
+      return true;
     }
     if (localStops.length) scheduleCloudPush(client, userId, 400);
     return;
@@ -395,12 +401,14 @@ export async function pullAndMergeCloudState(client, userId) {
 
   window.__busCloudSyncApplying = true;
   try {
-    applyLocal(merged, { stateUpdatedAt });
+    const applied = await applyLocal(merged, { stateUpdatedAt });
+    if (applied === false) return false;
   } finally {
     window.__busCloudSyncApplying = false;
   }
 
   if (needsCloudPush) scheduleCloudPush(client, userId, 400);
+  return true;
 }
 
 export async function pushLocalStateToCloud(client, userId) {
@@ -500,17 +508,20 @@ export async function runFullCloudSync(client, userId) {
   syncInFlight = (async () => {
     if (!navigator.onLine) {
       setSyncStatus("오프라인입니다. 이 기기 데이터만 보여 줍니다.");
-      return;
+      return true;
     }
     setSyncStatus("클라우드에서 불러오는 중…");
     try {
-      await pullAndMergeCloudState(client, userId);
+      const merged = await pullAndMergeCloudState(client, userId);
+      if (merged === false) return false;
       setSyncStatus("시간표를 안전하게 보관중입니다.");
+      return true;
     } catch (error) {
       console.error(error);
       setSyncStatus(
         "클라우드를 불러오지 못했습니다. SQL 설정을 확인하거나 잠시 후 다시 시도해 주세요."
       );
+      return false;
     }
   })().finally(() => {
     syncInFlight = null;

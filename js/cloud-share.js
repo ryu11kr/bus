@@ -421,11 +421,14 @@ async function acceptShareRequest(client, userEmail, listEl, setStatus, requestI
     showShareAcceptBusy("정류장을 가져오는 중…", setStatus);
     await yieldToPaint();
     const userId = (await client.auth.getSession()).data.session?.user?.id;
+    let localApplied = true;
     if (userId) {
-      await runFullCloudSync(client, userId);
+      localApplied = (await runFullCloudSync(client, userId)) !== false;
     }
-    markPopupDismissed(requestId);
-    showBusShareHint("공유받은 정류장을 내 목록에 반영했습니다.");
+    if (localApplied) {
+      markPopupDismissed(requestId);
+      showBusShareHint("공유받은 정류장을 내 목록에 반영했습니다.");
+    }
     await refreshIncomingShareRequests(client, userEmail, listEl, setStatus, requestId);
   } finally {
     hideShareAcceptBusy(setStatus);

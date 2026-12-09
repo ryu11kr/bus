@@ -681,13 +681,7 @@ function syncBusFormDialogHistoryAfterClose(closedDialogId = "") {
     return;
   }
 
-  busRouteSync = false;
-  try {
-    history.back();
-  } catch (err) {
-    console.error(err);
-  }
-  busRouteSync = true;
+  popBusFormDialogHistoryEntry();
 
   if (statusDialogClosed) {
     restoreBusMainVisibility();
@@ -1747,10 +1741,33 @@ function pushPhotoViewerHistoryEntry() {
 }
 
 function restorePhotoViewerPageScroll() {
-  const y = photoViewerScrollLockY;
+  restoreBusPageScrollY(photoViewerScrollLockY);
+}
+
+/** 이름·애칭·알림 팝업 닫을 때 잠금 해제 전 저장한 document 스크롤 */
+function restoreBusPageScrollY(y) {
   requestAnimationFrame(() => {
+    if (
+      document.body.classList.contains("bus-modal-scroll-lock") ||
+      document.body.classList.contains("photo-viewer-lock")
+    ) {
+      return;
+    }
     window.scrollTo(0, y);
   });
+}
+
+/** UI로 팝업을 닫을 때 pushState 한 단계만 되돌림 (뒤로가기는 popstate에서 별도 처리) */
+function popBusFormDialogHistoryEntry() {
+  const savedScrollY = busFormModalScrollLockY;
+  busRouteSync = false;
+  try {
+    history.back();
+  } catch (err) {
+    console.error(err);
+  }
+  busRouteSync = true;
+  restoreBusPageScrollY(savedScrollY);
 }
 
 function getActiveLinkShareToken() {
@@ -1818,7 +1835,6 @@ function bindBusHistory() {
           busRouteSync = true;
         }
       }
-      restorePhotoViewerPageScroll();
       busRouteSync = true;
       return;
     }

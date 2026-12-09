@@ -427,12 +427,14 @@ function bindBusUi() {
   });
 
   nameCancel?.addEventListener("click", () => {
-    pendingStopDraft = null;
-    pendingStopAction = null;
-    replaceStopId = null;
-    replacePhotoId = null;
-    pendingNewStopName = null;
+    abortOpenBusFormDialogFlow();
     nameDialog?.close();
+  });
+
+  nameDialog?.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    abortOpenBusFormDialogFlow();
+    if (nameDialog.open) nameDialog.close();
   });
 
   nameForm?.addEventListener("submit", (event) => {
@@ -470,15 +472,14 @@ function bindBusUi() {
   });
 
   photoLabelCancel?.addEventListener("click", () => {
-    if (pendingStopAction === "new-photo-label") {
-      pendingStopDraft = null;
-      pendingNewStopName = null;
-    }
-    pendingStopAction = null;
-    replaceStopId = null;
-    replacePhotoId = null;
-    pendingPhotoLabelEditId = null;
+    abortOpenBusFormDialogFlow();
     photoLabelDialog?.close();
+  });
+
+  photoLabelDialog?.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    abortOpenBusFormDialogFlow();
+    if (photoLabelDialog.open) photoLabelDialog.close();
   });
 
   photoLabelForm?.addEventListener("submit", (event) => {
@@ -629,25 +630,20 @@ function syncBusFormModalScrollLock() {
   }
 }
 
+/** 정류장 등록·이름/애칭 입력 중단 시 임시 상태·메인 인라인 안내 제거 */
+function abortOpenBusFormDialogFlow() {
+  pendingStopDraft = null;
+  pendingStopAction = null;
+  replaceStopId = null;
+  replacePhotoId = null;
+  pendingNewStopName = null;
+  pendingPhotoLabelEditId = null;
+  setBusStatus("");
+}
+
 function abortBusFormDialogSession() {
-  const stopNameOpen = document.querySelector("#stop-name-dialog")?.open;
-  const photoLabelOpen = document.querySelector("#photo-label-dialog")?.open;
-  if (stopNameOpen) {
-    pendingStopDraft = null;
-    pendingStopAction = null;
-    replaceStopId = null;
-    replacePhotoId = null;
-    pendingNewStopName = null;
-  } else if (photoLabelOpen) {
-    if (pendingStopAction === "new-photo-label") {
-      pendingStopDraft = null;
-      pendingNewStopName = null;
-    }
-    pendingStopAction = null;
-    replaceStopId = null;
-    replacePhotoId = null;
-    pendingPhotoLabelEditId = null;
-  }
+  if (!isBusFormDialogOpen()) return;
+  abortOpenBusFormDialogFlow();
 }
 
 /**

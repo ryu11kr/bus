@@ -33,6 +33,11 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "too_many_photos" });
   }
 
+  const payloadJson = JSON.stringify(stop);
+  if (payloadJson.length > 3_600_000) {
+    return res.status(413).json({ error: "payload_too_large" });
+  }
+
   const highlightPhotoId = String(req.body?.highlightPhotoId || "").trim();
   const shareCaption = buildLinkShareCaption(stop, highlightPhotoId || null);
 

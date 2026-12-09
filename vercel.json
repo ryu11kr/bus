@@ -14,7 +14,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": ".*(KAKAOTALK|kakaotalk|facebookexternalhit|Twitterbot|Slackbot|Discordbot).*"
+          "value": ".*(kakaotalk-scrap|facebookexternalhit|Twitterbot|Slackbot|Discordbot).*"
         }
       ],
       "destination": "/api/link-og?token=:token"

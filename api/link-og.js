@@ -75,10 +75,9 @@ export default async function handler(req, res) {
   <meta name="twitter:title" content="${safeTitle}" />
   <meta name="twitter:image" content="${OG_IMAGE}" />
   <link rel="canonical" href="${safeUrl}" />
-  <meta http-equiv="refresh" content="0;url=${safeUrl}" />
 </head>
 <body>
-  <p><a href="${safeUrl}">${safeTitle}</a></p>
+  <p><a href="${safeUrl}">${safeTitle}</a> — 링크를 눌러 주세요.</p>
 </body>
 </html>`);
 }

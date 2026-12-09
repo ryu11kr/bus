@@ -21,6 +21,10 @@ const PHOTO_MAX_WIDTH = 1680;
 const PHOTO_JPEG_QUALITY = 0.9;
 /** api/_lib/linkStopPayload.js MAX_PHOTO_DATA_URL 과 동일 — 공유 링크용 */
 const PHOTO_LINK_DATA_URL_MAX = 900_000;
+/** Vercel POST 본문 한도(약 4.5MB) — JSON 전체 크기 예산 (iOS·카톡 인앱 포함) */
+const LINK_PUBLISH_JSON_BUDGET = 2_800_000;
+/** 링크 공유 업로드 — 확대해도 시간표 글씨가 읽힐 긴 변(px). 초과 시만 축소 */
+const LINK_SHARE_MAX_LONG_EDGE = 1560;
 
 init();
 
@@ -2164,50 +2168,72 @@ function cachedStopLinkToken(stop) {
 
 async function buildStopPayloadForLinkPublish(stop) {
   const photos = getStopPhotos(stop);
-  /** @type {ReturnType<typeof getStopPhotos>} */
-  const normalized = [];
-  for (const p of photos) {
-    const photoThumb = await shrinkPhotoThumbForLink(p.photoThumb);
-    normalized.push({
-      id: p.id,
-      photoThumb,
-      label: p.label || "",
-      ocrText: p.ocrText || "",
-      sections: Array.isArray(p.sections) ? p.sections : [],
-      updatedAt: p.updatedAt || stop.updatedAt,
-    });
+  const count = Math.max(1, photos.length);
+  let perPhotoMax = Math.min(
+    PHOTO_LINK_DATA_URL_MAX,
+    Math.floor(LINK_PUBLISH_JSON_BUDGET / count)
+  );
+
+  for (let round = 0; round < 5; round++) {
+    /** @type {ReturnType<typeof getStopPhotos>} */
+    const normalized = [];
+    for (const p of photos) {
+      const photoThumb = await shrinkPhotoThumbForLink(p.photoThumb, perPhotoMax);
+      normalized.push({
+        id: p.id,
+        photoThumb,
+        label: p.label || "",
+        ocrText: p.ocrText || "",
+        sections: Array.isArray(p.sections) ? p.sections : [],
+        updatedAt: p.updatedAt || stop.updatedAt,
+      });
+    }
+    const payloadStop = {
+      id: stop.id,
+      name: stop.name,
+      updatedAt: stop.updatedAt,
+      photos: normalized,
+    };
+    const bodySize = JSON.stringify({ stop: payloadStop, highlightPhotoId: "" }).length;
+    if (bodySize <= LINK_PUBLISH_JSON_BUDGET) {
+      return payloadStop;
+    }
+    perPhotoMax = Math.max(48_000, Math.floor(perPhotoMax * 0.72));
   }
-  return {
-    id: stop.id,
-    name: stop.name,
-    updatedAt: stop.updatedAt,
-    photos: normalized,
-  };
+  throw new Error("photo-too-large");
 }
 
 async function publishStopShareLink(stop) {
   const highlightPhotoId = resolveShareHighlightPhotoId(stop);
   const payloadStop = await buildStopPayloadForLinkPublish(stop);
-  const res = await fetch("/api/link-publish", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      stop: payloadStop,
-      highlightPhotoId: highlightPhotoId || undefined,
-    }),
+  const body = JSON.stringify({
+    stop: payloadStop,
+    highlightPhotoId: highlightPhotoId || undefined,
   });
+  let res;
+  try {
+    res = await fetch("/api/link-publish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+    });
+  } catch {
+    throw new Error("네트워크 연결을 확인한 뒤 다시 시도해 주세요.");
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const msg =
-      data.error === "server_not_configured"
-        ? "서버 설정이 없어 링크를 만들 수 없습니다."
-        : data.error === "insert_failed"
-          ? "공유 링크 저장에 실패했습니다. Supabase에 bus_link_shares 테이블이 있는지 확인해 주세요."
-          : data.error === "invalid_stop"
-            ? "공유할 수 있는 사진이 없습니다. 사진을 다시 등록해 주세요."
-            : data.error === "too_many_photos"
-              ? `한 정류장에는 사진 ${maxPhotosPerStop()}장까지 공유할 수 있습니다.`
-              : "공유 링크를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.";
+      res.status === 413 || data.error === "payload_too_large"
+        ? "사진이 많거나 커서 링크를 만들 수 없습니다. 사진 수를 줄이거나 다시 찍은 뒤 시도해 주세요."
+        : data.error === "server_not_configured"
+          ? "서버 설정이 없어 링크를 만들 수 없습니다."
+          : data.error === "insert_failed"
+            ? "공유 링크 저장에 실패했습니다. Supabase에 bus_link_shares 테이블이 있는지 확인해 주세요."
+            : data.error === "invalid_stop"
+              ? "공유할 수 있는 사진이 없습니다. 사진을 다시 등록해 주세요."
+              : data.error === "too_many_photos"
+                ? `한 정류장에는 사진 ${maxPhotosPerStop()}장까지 공유할 수 있습니다.`
+                : "공유 링크를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.";
     throw new Error(msg);
   }
   if (!data.token) throw new Error("no_token");
@@ -2293,15 +2319,31 @@ function hideLinkShareBusy() {
   }
 }
 
+function isIosTouchDevice() {
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+}
+
+/** @param {{ url: string, caption: string }} opts */
+async function invokeNativeShareSheet(opts) {
+  const { url, caption } = opts;
+  if (isIosTouchDevice()) {
+    await navigator.share({ url, title: caption });
+    return;
+  }
+  await navigator.share({ title: caption, text: caption, url });
+}
+
 async function shareActiveStopLink() {
   const stop = getActiveStop();
   if (!stop || !window.busRoutes?.buildLinkUrl) return;
   let token = cachedStopLinkToken(stop);
+  let justPublished = false;
   if (!token) {
     showLinkShareBusy("공유 링크 만드는 중…\n(시간표 사진을 서버에 올리는 중)");
     try {
       token = await publishStopShareLink(stop);
       rememberStopLinkToken(stop, token);
+      justPublished = true;
     } catch (err) {
       const code = err instanceof Error ? err.message : "";
       if (code === "photo-too-large" || code === "invalid_photo_thumb") {
@@ -2321,11 +2363,15 @@ async function shareActiveStopLink() {
   setBusStatus("");
   try {
     if (navigator.share) {
-      await navigator.share({ title: caption, text: caption, url });
+      await invokeNativeShareSheet({ url, caption });
       return;
     }
   } catch (err) {
     if (err?.name === "AbortError") return;
+    if (justPublished && isIosTouchDevice()) {
+      setBusStatus("링크는 준비됐습니다. 「정류장 링크 공유」를 한 번 더 눌러 주세요.");
+      return;
+    }
   }
   try {
     const clipText = `${caption}\n${url}`;
@@ -2874,23 +2920,131 @@ async function compressImageFile(file, maxWidth, progress) {
 }
 
 /**
- * @param {string} thumb
+ * @param {CanvasImageSource} source
+ * @param {number} maxLongEdge
  */
-async function shrinkPhotoThumbForLink(thumb) {
-  if (typeof thumb !== "string" || !thumb.startsWith("data:image/")) {
-    throw new Error("invalid_photo_thumb");
-  }
-  if (thumb.length <= PHOTO_LINK_DATA_URL_MAX) return thumb;
-  const img = await loadImageFromDataUrl(thumb);
+function rasterizeToMaxLongEdgeCanvas(source, maxLongEdge) {
+  const srcW = source.width;
+  const srcH = source.height;
+  const long = Math.max(srcW, srcH);
+  const scale = long > maxLongEdge ? maxLongEdge / long : 1;
+  const w = Math.max(1, Math.round(srcW * scale));
+  const h = Math.max(1, Math.round(srcH * scale));
   const canvas = document.createElement("canvas");
-  canvas.width = img.width;
-  canvas.height = img.height;
+  canvas.width = w;
+  canvas.height = h;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("canvas");
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(img, 0, 0);
-  return encodeCanvasToShareableJpeg(canvas);
+  ctx.drawImage(source, 0, 0, w, h);
+  return { canvas, w, h };
+}
+
+/** @type {boolean | undefined} */
+let webpCanvasExportSupported;
+
+/** @param {HTMLCanvasElement} canvas */
+function canvasSupportsWebpExport(canvas) {
+  if (webpCanvasExportSupported !== undefined) return webpCanvasExportSupported;
+  try {
+    webpCanvasExportSupported = canvas.toDataURL("image/webp", 0.5).startsWith("data:image/webp");
+  } catch {
+    webpCanvasExportSupported = false;
+  }
+  return webpCanvasExportSupported;
+}
+
+/**
+ * @param {HTMLCanvasElement} canvas
+ * @param {number} maxLen
+ * @param {{ preferWebp?: boolean, minWidth?: number, minHeight?: number, qualityStart?: number, qualityFloor?: number, scaleFactor?: number }} [opts]
+ */
+async function fitCanvasDataUrlToByteLimit(canvas, maxLen, opts = {}) {
+  const {
+    preferWebp = false,
+    minWidth = 480,
+    minHeight = 360,
+    qualityStart = PHOTO_JPEG_QUALITY,
+    qualityFloor = 0.45,
+    scaleFactor = 0.82,
+  } = opts;
+  const limit = Math.max(40_000, Math.min(PHOTO_LINK_DATA_URL_MAX, maxLen));
+  const useWebp = preferWebp && canvasSupportsWebpExport(canvas);
+  const mime = useWebp ? "image/webp" : "image/jpeg";
+  let work = canvas;
+  let quality = useWebp ? Math.min(0.9, qualityStart) : qualityStart;
+  const qualityStep = useWebp ? 0.055 : 0.07;
+  const floor = useWebp ? Math.max(qualityFloor, 0.48) : qualityFloor;
+  const afterScaleQuality = useWebp ? 0.8 : 0.78;
+
+  for (let attempt = 0; attempt < 18; attempt++) {
+    const url = work.toDataURL(mime, quality);
+    if (url.length <= limit) return url;
+    if (quality > floor) {
+      quality = Math.max(floor, quality - qualityStep);
+      await yieldToUi();
+      continue;
+    }
+    const nw = Math.max(minWidth, Math.round(work.width * scaleFactor));
+    const nh = Math.max(minHeight, Math.round(work.height * scaleFactor));
+    if (nw >= work.width && nh >= work.height) break;
+    const scaled = document.createElement("canvas");
+    scaled.width = nw;
+    scaled.height = nh;
+    const ctx = scaled.getContext("2d");
+    if (!ctx) throw new Error("canvas");
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(work, 0, 0, nw, nh);
+    work = scaled;
+    quality = afterScaleQuality;
+    await yieldToUi();
+  }
+  const last = work.toDataURL(mime, useWebp ? 0.44 : 0.4);
+  if (last.length <= limit) return last;
+  throw new Error("photo-too-large");
+}
+
+/** 링크 공유 전용 — WebP 우선·시간표 보정 후 용량 맞춤 */
+async function encodeCanvasForLinkUpload(canvas, maxLen) {
+  return fitCanvasDataUrlToByteLimit(canvas, maxLen, {
+    preferWebp: true,
+    minWidth: 520,
+    minHeight: 390,
+    qualityStart: 0.9,
+    qualityFloor: 0.5,
+    scaleFactor: 0.88,
+  });
+}
+
+/**
+ * @param {string} thumb
+ */
+async function shrinkPhotoThumbForLink(thumb, maxLen = PHOTO_LINK_DATA_URL_MAX) {
+  if (typeof thumb !== "string" || !thumb.startsWith("data:image/")) {
+    throw new Error("invalid_photo_thumb");
+  }
+  const limit = Math.max(40_000, Math.min(PHOTO_LINK_DATA_URL_MAX, maxLen));
+  const img = await loadImageFromDataUrl(thumb);
+  const longEdge = Math.max(img.width, img.height);
+  if (
+    thumb.startsWith("data:image/webp") &&
+    thumb.length <= limit &&
+    longEdge <= LINK_SHARE_MAX_LONG_EDGE
+  ) {
+    return thumb;
+  }
+  const { canvas, w, h } = rasterizeToMaxLongEdgeCanvas(img, LINK_SHARE_MAX_LONG_EDGE);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("canvas");
+  try {
+    await autoOptimizePhotoOnCanvas(ctx, w, h);
+  } catch (error) {
+    console.warn("link share enhance skipped", error);
+  }
+  await yieldToUi();
+  return encodeCanvasForLinkUpload(canvas, limit);
 }
 
 /** @param {string} dataUrl */
@@ -2904,34 +3058,8 @@ function loadImageFromDataUrl(dataUrl) {
 }
 
 /** @param {HTMLCanvasElement} canvas */
-async function encodeCanvasToShareableJpeg(canvas) {
-  let work = canvas;
-  let quality = PHOTO_JPEG_QUALITY;
-  for (let attempt = 0; attempt < 16; attempt++) {
-    const url = work.toDataURL("image/jpeg", quality);
-    if (url.length <= PHOTO_LINK_DATA_URL_MAX) return url;
-    if (quality > 0.45) {
-      quality = Math.max(0.45, quality - 0.07);
-      await yieldToUi();
-      continue;
-    }
-    const nw = Math.max(480, Math.round(work.width * 0.82));
-    const nh = Math.max(360, Math.round(work.height * 0.82));
-    const scaled = document.createElement("canvas");
-    scaled.width = nw;
-    scaled.height = nh;
-    const ctx = scaled.getContext("2d");
-    if (!ctx) throw new Error("canvas");
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(work, 0, 0, nw, nh);
-    work = scaled;
-    quality = 0.78;
-    await yieldToUi();
-  }
-  const last = work.toDataURL("image/jpeg", 0.4);
-  if (last.length <= PHOTO_LINK_DATA_URL_MAX) return last;
-  throw new Error("photo-too-large");
+async function encodeCanvasToShareableJpeg(canvas, maxLen = PHOTO_LINK_DATA_URL_MAX) {
+  return fitCanvasDataUrlToByteLimit(canvas, maxLen, { preferWebp: false });
 }
 
 function yieldToUi() {

@@ -459,7 +459,6 @@ function bindBusUi() {
       pendingStopAction = "new-photo-label";
       nameDialog?.close();
       openPhotoLabelDialog("");
-      setBusStatus("이제 이 사진 애칭(버스 번호 등)을 적어 주세요.");
       return;
     }
 
@@ -759,6 +758,13 @@ function bindBusFormModalScrollLock() {
 
 let busStatusDialogBound = false;
 
+function isBusStopInputDialogOpen() {
+  return Boolean(
+    document.querySelector("#stop-name-dialog")?.open ||
+      document.querySelector("#photo-label-dialog")?.open
+  );
+}
+
 /**
  * 진행·이름/애칭 입력 단계는 인라인(.bus-status), 그 외 안내·완료·오류는 팝업(#bus-status-dialog).
  * @param {string} text
@@ -766,12 +772,17 @@ let busStatusDialogBound = false;
 function shouldBusStatusUseModal(text) {
   if (!text) return false;
   if (text === "이름을 바꿨습니다.") return true;
-  if (document.querySelector("#photo-label-dialog")?.open) return false;
-  if (document.querySelector("#stop-name-dialog")?.open) return false;
   if (/…/.test(text) || /중입니다/.test(text)) return false;
   if (text.startsWith("이제 이 사진 애칭")) return false;
   if (text.startsWith("보정을 마쳤습니다")) return false;
   if (text === "이 사진 애칭(버스 번호 등)을 적어 주세요.") return false;
+  return true;
+}
+
+/** 이름·애칭 입력 팝업이 열려 있으면 바닥 인라인 문구는 숨김 (팝업 안내만 사용) */
+function shouldBusStatusShowInline(text) {
+  if (!text || shouldBusStatusUseModal(text)) return false;
+  if (isBusStopInputDialogOpen()) return false;
   return true;
 }
 
@@ -1259,6 +1270,9 @@ function openPhotoLabelDialog(currentLabel) {
       "버스 번호나 평일·주말처럼, 이 시간표 사진만 구분할 이름을 적어 주세요.";
   }
   input.value = currentLabel || "";
+  document.querySelectorAll(".bus-status").forEach((el) => {
+    el.textContent = "";
+  });
   dialog.showModal();
   syncBusFormModalScrollLock();
   pushBusFormDialogHistoryEntry();
@@ -1286,6 +1300,9 @@ function openNameDialog(mode, values) {
   }
   stopInput.setAttribute("required", "");
   stopInput.value = v.stopName || "";
+  document.querySelectorAll(".bus-status").forEach((el) => {
+    el.textContent = "";
+  });
   dialog.showModal();
   syncBusFormModalScrollLock();
   pushBusFormDialogHistoryEntry();
@@ -1422,6 +1439,7 @@ function ensureActiveStopDetailView() {
 function setBusStatus(message) {
   const text = message || "";
   const useModal = shouldBusStatusUseModal(text);
+  const showInline = shouldBusStatusShowInline(text);
   if (useModal) {
     for (const id of ["photo-label-dialog", "stop-name-dialog"]) {
       const dlg = document.querySelector(`#${id}`);
@@ -1432,7 +1450,7 @@ function setBusStatus(message) {
   const statusDialog = document.querySelector("#bus-status-dialog");
 
   document.querySelectorAll(".bus-status").forEach((el) => {
-    el.textContent = useModal ? "" : text;
+    el.textContent = showInline ? text : "";
   });
   syncBusMainVisibility();
 
@@ -1444,6 +1462,12 @@ function setBusStatus(message) {
 
   if (useModal) {
     showBusStatusModal(text);
+    return;
+  }
+
+  if (!showInline) {
+    if (statusDialog?.open) statusDialog.close();
+    syncBusFormModalScrollLock();
     return;
   }
 
@@ -1484,7 +1508,6 @@ async function handleBusPhoto(input) {
       }
       pendingStopAction = "photo-label";
       openPhotoLabelDialog("");
-      setBusStatus("이 사진 애칭(버스 번호 등)을 적어 주세요.");
       return;
     }
 
@@ -1522,8 +1545,6 @@ async function handleBusPhoto(input) {
 
     pendingStopAction = pendingStopAction || "new";
     openNameDialog("new-stop", { stopName: "" });
-
-    setBusStatus("보정을 마쳤습니다. 먼저 정류장 이름을 적어 주세요.");
   } catch (error) {
     console.error(error);
     const hint =

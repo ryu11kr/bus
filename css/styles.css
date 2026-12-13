@@ -681,6 +681,88 @@ footer {
   color: var(--brand-ink);
 }
 
+.app-share-support {
+  margin: 0 0 1.1rem;
+  padding-top: 1.35rem;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  word-break: keep-all;
+}
+
+.login-support-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin: 0 0 0.5rem;
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--text);
+  text-align: center;
+}
+
+.login-support-heart {
+  color: var(--brand-dark);
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.login-support-lede {
+  margin: 0 0 0.85rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--muted);
+  text-align: center;
+}
+
+.login-support-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.login-support-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.95rem 1rem;
+  text-decoration: none;
+  color: inherit;
+  background: var(--brand-tint);
+  border: 1px solid var(--brand-tint-border);
+  border-radius: 0.75rem;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.login-support-card:hover {
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--brand-tint-border));
+  background: color-mix(in srgb, var(--brand-tint) 65%, #fff);
+}
+
+.login-support-card:active {
+  background: color-mix(in srgb, var(--brand-tint) 45%, #fff);
+}
+
+.login-support-card-title {
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.login-support-card-cta {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--brand-dark);
+}
+
 .home-more {
   margin: 0;
 }

@@ -28,14 +28,17 @@
       content="일반 사진첩처럼 밀리지 않게 정류장 이름별로 시간표 사진만 따로 모아두고, 오프라인에서도 두 손가락으로 크게 확대해 보는 어르신 맞춤 무료·무광고 버스첩."
     />
     <meta property="og:url" content="https://bus.uxpwa.com/" />
-    <meta property="og:image" content="https://bus.uxpwa.com/icons/icon-512.png?v=2" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content="https://bus.uxpwa.com/og-banner.jpg?v=3" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="버스첩 — 내 정류장 버스시간표: 시골·동네 정류장 시간표 사진 저장, 어르신 맞춤 큰 글씨, 무광고 무료" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="버스첩 — 시골·농어촌 정류장 버스시간표 사진 저장 무료 웹앱" />
     <meta
       name="twitter:description"
       content="사진 밀림 없이 정류장별로 시간표 저장, 핀치 줌 큰 글씨, 오프라인 열람, 선택적 구글 로그인 백업·가족 공유까지 완전 무료·무광고."
     />
-    <meta name="twitter:image" content="https://bus.uxpwa.com/icons/icon-512.png?v=2" />
+    <meta name="twitter:image" content="https://bus.uxpwa.com/og-banner.jpg?v=3" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -728,10 +731,14 @@
       aria-modal="true"
     >
       <header class="photo-viewer-head">
-        <p id="photo-viewer-title" class="photo-viewer-title">
-          <span id="photo-viewer-stop-name" class="photo-viewer-stop-name"></span>
-          <span id="photo-viewer-photo-label" class="photo-viewer-photo-label" hidden></span>
-        </p>
+        <div class="photo-viewer-head-row">
+          <p id="photo-viewer-title" class="photo-viewer-title">
+            <span id="photo-viewer-stop-name" class="photo-viewer-stop-name"></span>
+            <span id="photo-viewer-photo-label" class="photo-viewer-photo-label" hidden></span>
+          </p>
+          <span id="photo-viewer-zoom-badge" class="photo-viewer-zoom-badge" aria-live="polite">100%</span>
+        </div>
+        <p class="photo-viewer-guide">두 손가락으로 벌려 크게 보거나 아래 버튼으로 조절하세요</p>
       </header>
       <div id="photo-viewer-stage" class="photo-viewer-stage" tabindex="-1">
         <div id="photo-viewer-pan" class="photo-viewer-pan">
@@ -747,13 +754,16 @@
       <footer class="photo-viewer-foot">
         <div class="photo-viewer-actions">
           <button type="button" id="photo-viewer-fit" class="big-btn secondary">
-            화면에 맞춤
+            <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            <span>화면에 맞춤</span>
           </button>
           <button type="button" id="photo-viewer-zoom-out" class="big-btn secondary">
-            작게
+            <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3M8 11h6"/></svg>
+            <span>작게</span>
           </button>
           <button type="button" id="photo-viewer-zoom-in" class="big-btn secondary">
-            더 크게
+            <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg>
+            <span>더 크게</span>
           </button>
         </div>
         <button type="button" id="photo-viewer-close" class="photo-viewer-close big-btn primary">

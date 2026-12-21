@@ -25,6 +25,7 @@ export function bindPhotoViewer(deps) {
   const img = document.querySelector("#photo-viewer-img");
   const stopNameEl = document.querySelector("#photo-viewer-stop-name");
   const photoLabelEl = document.querySelector("#photo-viewer-photo-label");
+  const zoomBadgeEl = document.querySelector("#photo-viewer-zoom-badge");
   const btnClose = document.querySelector("#photo-viewer-close");
   const btnFit = document.querySelector("#photo-viewer-fit");
   const btnZoomIn = document.querySelector("#photo-viewer-zoom-in");
@@ -108,6 +109,9 @@ export function bindPhotoViewer(deps) {
     if (btnZoomOut) btnZoomOut.disabled = atFit;
     if (btnFit) btnFit.disabled = atFit;
     if (btnZoomIn) btnZoomIn.disabled = atMax;
+    if (zoomBadgeEl) {
+      zoomBadgeEl.textContent = `${Math.round(userZoom * 100)}%`;
+    }
   }
 
   function setZoomFit() {
@@ -115,7 +119,7 @@ export function bindPhotoViewer(deps) {
     const { w, h } = stageMetrics();
     const iw = img.naturalWidth;
     const ih = img.naturalHeight;
-    fitScale = Math.min(w / iw, h / ih, 1);
+    fitScale = Math.min(w / iw, h / ih);
     userZoom = 1;
     img.style.width = `${iw}px`;
     img.style.height = `${ih}px`;

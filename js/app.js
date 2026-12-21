@@ -1120,6 +1120,8 @@ function showDetailView(opts = {}) {
   const enteringFromList = Boolean(list && !list.hasAttribute("hidden"));
 
   collapseListPanelDetails();
+  const stopManage = document.querySelector("#detail-stop-manage");
+  if (stopManage) stopManage.open = false;
   setAppTitleVisible(false);
   document.querySelector("#view-list")?.setAttribute("hidden", "");
   document.querySelector("#view-app-share")?.setAttribute("hidden", "");
@@ -1131,6 +1133,8 @@ function showDetailView(opts = {}) {
 
 function showAppShareView(opts = {}) {
   collapseListPanelDetails();
+  const stopManage = document.querySelector("#detail-stop-manage");
+  if (stopManage) stopManage.open = false;
   setAppTitleVisible(false);
   document.querySelector("#view-list")?.setAttribute("hidden", "");
   document.querySelector("#view-detail")?.setAttribute("hidden", "");
@@ -1146,6 +1150,8 @@ function showAppShareView(opts = {}) {
 
 function showServiceGuideView(opts = {}) {
   collapseListPanelDetails();
+  const stopManage = document.querySelector("#detail-stop-manage");
+  if (stopManage) stopManage.open = false;
   setAppTitleVisible(false);
   document.querySelector("#view-list")?.setAttribute("hidden", "");
   document.querySelector("#view-detail")?.setAttribute("hidden", "");
@@ -1357,7 +1363,12 @@ function renderStopList() {
     name.textContent = stop.name;
     name.title = stop.name;
 
-    row.append(name);
+    const cta = document.createElement("span");
+    cta.className = "stop-card-cta";
+    cta.setAttribute("aria-hidden", "true");
+    cta.textContent = "시간표 보기 ›";
+
+    row.append(name, cta);
     btn.append(row);
     btn.addEventListener("click", () => {
       setActiveStopId(stop.id);
@@ -1495,20 +1506,29 @@ function renderStopDetailForStop(stop, opts = {}) {
         }
       });
 
+      const createZoomBtn = () => {
+        const zoomBtn = document.createElement("button");
+        zoomBtn.type = "button";
+        zoomBtn.className = "big-btn primary detail-photo-zoom-btn";
+        zoomBtn.innerHTML =
+          '<svg class="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg><span>시간표 크게 보기</span>';
+        zoomBtn.addEventListener("click", () => {
+          if (typeof window.busAppOpenPhotoViewer === "function") {
+            window.busAppOpenPhotoViewer(p);
+          }
+        });
+        return zoomBtn;
+      };
+
       if (readOnly) {
         if (hasLabel) {
           li.append(labelTitle, registeredBlock, hit);
         } else {
           li.append(registeredBlock, hit);
         }
-        const hint = document.createElement("p");
-        hint.className = "detail-photo-card-hint detail-photo-card-hint--share";
-        hint.textContent = "사진을 눌렀다 떼면 크게 볼 수 있습니다";
-        li.append(hint);
+        li.append(createZoomBtn());
       } else {
-        const hint = document.createElement("p");
-        hint.className = "detail-photo-card-hint";
-        hint.textContent = "사진을 눌렀다 떼면 크게 볼 수 있습니다";
+        const zoomBtn = createZoomBtn();
 
         const actions = document.createElement("div");
         actions.className = "detail-photo-card-actions";
@@ -1547,7 +1567,7 @@ function renderStopDetailForStop(stop, opts = {}) {
         manageGrid.append(btnRenamePhoto, btnReplace, btnDeletePhoto);
         photoManage.append(manageSummary, manageGrid);
         actions.append(photoManage);
-        li.append(labelTitle, registeredBlock, hit, hint, actions);
+        li.append(labelTitle, registeredBlock, hit, zoomBtn, actions);
       }
       list.append(li);
     });

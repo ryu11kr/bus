@@ -1540,18 +1540,17 @@ function renderStopDetailForStop(stop, opts = {}) {
           li.append(registeredBlock, hit);
         }
         li.append(createZoomBtn());
+        list.append(li);
       } else {
         const zoomBtn = createZoomBtn();
-
-        const actions = document.createElement("div");
-        actions.className = "detail-photo-card-actions";
 
         const photoManage = document.createElement("details");
         photoManage.className = "detail-fold detail-photo-manage";
 
         const manageSummary = document.createElement("summary");
         manageSummary.className = "detail-fold-summary";
-        manageSummary.textContent = "사진 관리";
+        manageSummary.innerHTML =
+          '<span class="detail-fold-summary-label"><svg class="detail-fold-summary-icon shrink-0" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><span>사진 관리</span></span>';
 
         const manageGrid = document.createElement("div");
         manageGrid.className = "detail-fold-grid";
@@ -1579,10 +1578,14 @@ function renderStopDetailForStop(stop, opts = {}) {
 
         manageGrid.append(btnRenamePhoto, btnReplace, btnDeletePhoto);
         photoManage.append(manageSummary, manageGrid);
-        actions.append(photoManage);
-        li.append(labelTitle, registeredBlock, hit, zoomBtn, actions);
+        li.append(labelTitle, registeredBlock, hit, zoomBtn);
+        list.append(li);
+
+        const manageRow = document.createElement("li");
+        manageRow.className = "detail-photo-manage-row";
+        manageRow.append(photoManage);
+        list.append(manageRow);
       }
-      list.append(li);
     });
   }
 

@@ -574,7 +574,7 @@ footer {
 
 .bus-wrap {
   padding-top: calc(1rem + env(safe-area-inset-top, 0px));
-  width: min(52rem, calc(100% - 1.25rem));
+  width: min(30rem, calc(100% - 1.25rem));
 }
 
 .app-brand-header {
@@ -1615,8 +1615,8 @@ body.bus-hide-app-title .app-name {
   margin: 0;
   overflow: hidden;
   background: var(--bg-raised);
-  border: 2px solid var(--brand);
-  border-radius: 1rem;
+  border: 1.5px solid var(--brand-tint-border);
+  border-radius: 1.125rem;
 }
 
 .detail-fold-summary {
@@ -1632,6 +1632,16 @@ body.bus-hide-app-title .app-name {
   list-style: none;
   cursor: pointer;
   user-select: none;
+}
+
+.detail-fold-summary-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.detail-fold-summary-icon {
+  color: var(--brand-deep);
 }
 
 .detail-fold-summary::-webkit-details-marker {
@@ -1926,7 +1936,16 @@ body.bus-app button.detail-photo-hit:focus-visible {
 
 .detail-photo-card {
   margin: 0;
-  padding: 0.85rem 0.85rem 0.75rem;
+  padding: 1rem;
+  border: 1.5px solid var(--brand-tint-border);
+  border-radius: 1.125rem;
+  background: var(--bg-raised);
+}
+
+.detail-photo-manage-row {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .detail-photo-label-btn {

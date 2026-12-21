@@ -419,6 +419,7 @@ function bindBusUi() {
   const btnNewCamera = document.querySelector("#btn-new-camera");
   const btnNewAlbum = document.querySelector("#btn-new-album");
   const btnBack = document.querySelector("#btn-back-list");
+  const btnBackTop = document.querySelector("#btn-back-list-top");
   const btnShareStop = document.querySelector("#btn-share-stop");
   const btnRename = document.querySelector("#btn-rename-stop");
   const btnAddCamera = document.querySelector("#btn-add-photo-camera");
@@ -447,6 +448,7 @@ function bindBusUi() {
     input?.click();
   });
   btnBack?.addEventListener("click", () => goBackOrList());
+  btnBackTop?.addEventListener("click", () => goBackOrList());
   btnShareStop?.addEventListener("click", () => {
     shareActiveStopLink(pwaConfig).catch(() => {});
   });
@@ -742,6 +744,8 @@ function syncDetailReadOnly(readOnly) {
   if (actions) actions.hidden = readOnly;
   const backBtn = document.querySelector("#btn-back-list");
   if (backBtn) backBtn.hidden = readOnly;
+  const backTopBtn = document.querySelector("#btn-back-list-top");
+  if (backTopBtn) backTopBtn.hidden = readOnly;
 }
 
 const DETAIL_TILE_SVG = {

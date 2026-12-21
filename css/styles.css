@@ -1803,25 +1803,58 @@ body.bus-link-loading #view-link-loading:not([hidden]) {
   color: var(--muted);
 }
 
+.detail-back-top-btn {
+  width: 100%;
+  margin: 0 0 0.75rem;
+  min-height: 3rem;
+}
+
+.detail-stop-header-card {
+  margin: 0 0 1rem;
+  padding: 0.9rem 1rem;
+  background: var(--bg-raised);
+  border: 1.5px solid var(--line);
+  border-radius: 1rem;
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.detail-stop-title-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  max-width: 100%;
+}
+
+.detail-stop-brand-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1.5px solid var(--brand-tint-border);
+  object-fit: cover;
+}
+
 .detail-stop-name {
-  margin: 0 0 0.5rem;
-  padding: 0.65rem 1rem;
-  font-size: clamp(1.85rem, 7.5vw, 2.35rem);
+  margin: 0;
+  padding: 0;
+  font-size: clamp(1.65rem, 6.8vw, 2.2rem);
   font-weight: 900;
   line-height: 1.25;
   text-align: center;
   letter-spacing: -0.02em;
   color: var(--text);
-  background: var(--bg-raised);
-  border-radius: 1rem;
-  box-shadow: var(--shadow);
+  background: transparent;
+  box-shadow: none;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .detail-stop-verify-hint {
-  margin: 0 0 1rem;
+  margin: 0.35rem 0 0;
   padding: 0 0.25rem;
-  font-size: clamp(1.15rem, 4.2vw, 1.4rem);
-  font-weight: 800;
+  font-size: clamp(1rem, 3.8vw, 1.18rem);
+  font-weight: 700;
   line-height: 1.4;
   text-align: center;
   color: var(--muted);

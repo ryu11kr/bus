@@ -447,8 +447,27 @@
 
       <!-- 상세 화면 -->
       <section id="view-detail" class="view-detail" hidden aria-labelledby="detail-stop-name">
-        <h2 id="detail-stop-name" class="detail-stop-name"></h2>
-        <p class="detail-stop-verify-hint">정류장에 붙은 시간표와 같은지 확인하세요</p>
+        <button
+          type="button"
+          id="btn-back-list-top"
+          class="big-btn secondary detail-back-top-btn"
+        >
+          ← 정류장 리스트 보기
+        </button>
+        <header class="detail-stop-header-card">
+          <div class="detail-stop-title-row">
+            <img
+              src="./icons/icon-512.png"
+              alt=""
+              width="32"
+              height="32"
+              class="detail-stop-brand-icon shrink-0"
+              decoding="async"
+            />
+            <h2 id="detail-stop-name" class="detail-stop-name"></h2>
+          </div>
+          <p class="detail-stop-verify-hint">정류장에 붙은 시간표와 같은지 확인하세요</p>
+        </header>
         <p id="detail-updated" class="detail-meta" hidden></p>
 
         <ul

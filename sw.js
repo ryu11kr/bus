@@ -1,10 +1,10 @@
-/* 공통 PWA 서비스 워커 — 빌드 번호는 등록 URL 의 ?build= 값 */
+/* 버스첩 Service Worker — networkFirst for shell/JS/CSS to prevent version mismatch */
 importScripts("./sw.config.js");
 
-const build = new URL(self.location.href).searchParams.get("build") || "1";
-const CACHE_NAME = `${CACHE_PREFIX}-${build}`;
+const FALLBACK_CACHE_PREFIX = typeof CACHE_PREFIX === "string" && CACHE_PREFIX ? CACHE_PREFIX : "bus-timetable";
+const VERSION_URL = "./version.json";
 
-const APP_SHELL = [
+const PRECACHE_ASSETS = [
   "./",
   "./index.html",
   "./offline.html",
@@ -12,6 +12,12 @@ const APP_SHELL = [
   "./js/stop-photos.js",
   "./js/bus-routes.js",
   "./js/bus-local-store.js",
+  "./js/modal.js",
+  "./js/app-updater.js",
+  "./js/photo-processor.js",
+  "./js/photo-viewer.js",
+  "./js/stop-store.js",
+  "./js/link-share.js",
   "./js/app.js",
   "./js/bus-pwa-install.js",
   "./js/cloud-sync.js",
@@ -27,18 +33,63 @@ const APP_SHELL = [
   "./icons/icon-maskable-512.png",
 ];
 
+let cachedName = null;
+
+async function resolveCacheName(forceRefresh = false) {
+  if (cachedName && !forceRefresh) return cachedName;
+  try {
+    const res = await fetch(`${VERSION_URL}?t=${Date.now()}`, { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && typeof data.cacheName === "string" && data.cacheName.trim()) {
+        cachedName = data.cacheName.trim();
+        return cachedName;
+      }
+      if (data && Number.isFinite(Number(data.build))) {
+        cachedName = `${FALLBACK_CACHE_PREFIX}-${Number(data.build)}`;
+        return cachedName;
+      }
+    }
+  } catch {
+    // Fall back to highest existing cache key
+  }
+  const keys = await caches.keys();
+  const matched = keys
+    .filter((k) => k.startsWith(`${FALLBACK_CACHE_PREFIX}-`))
+    .sort((a, b) => {
+      const na = parseInt(a.split("-").pop() || "0", 10);
+      const nb = parseInt(b.split("-").pop() || "0", 10);
+      return nb - na;
+    });
+  cachedName = matched[0] || `${FALLBACK_CACHE_PREFIX}-shell`;
+  return cachedName;
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
+    (async () => {
+      const name = await resolveCacheName(true);
+      const cache = await caches.open(name);
+      await Promise.allSettled(
+        PRECACHE_ASSETS.map((url) =>
+          fetch(url, { cache: "no-cache" })
+            .then((res) => (res.ok ? cache.put(url, res) : null))
+            .catch(() => null)
+        )
+      );
+    })()
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
+      const activeCacheName = await resolveCacheName(true);
       const keys = await caches.keys();
       await Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys
+          .filter((key) => key.startsWith(`${FALLBACK_CACHE_PREFIX}-`) && key !== activeCacheName)
+          .map((key) => caches.delete(key))
       );
       await self.clients.claim();
     })()
@@ -59,7 +110,7 @@ self.addEventListener("fetch", (event) => {
 
   const path = url.pathname.replace(/\/$/, "");
   if (
-    /\/(?:js\/[^/]+\.js|css\/styles\.css|version\.json|index\.html|cloud-sync\.runtime\.json|cloud-sync\.config\.json)$/.test(
+    /\/(?:js\/[^/]+\.js|css\/[^/]+\.css|version\.json|index\.html|cloud-sync\.runtime\.json|cloud-sync\.config\.json)$/.test(
       path
     )
   ) {
@@ -72,35 +123,43 @@ self.addEventListener("fetch", (event) => {
 
 self.addEventListener("message", (event) => {
   const data = event.data || {};
-
   if (data.type === "SKIP_WAITING") {
     self.skipWaiting();
     return;
   }
-
+  if (data.type === "REFRESH_CACHE_NAME") {
+    resolveCacheName(true).catch(() => {});
+    return;
+  }
   if (data.type === "PURGE_CACHES") {
     event.waitUntil(
       caches.keys().then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
     );
     return;
   }
-
   if (data.type === "GET_VERSION") {
-    event.source?.postMessage({ type: "VERSION", version: CACHE_NAME });
+    resolveCacheName(false).then((name) => {
+      event.source?.postMessage({ type: "VERSION", version: name });
+    });
   }
 });
 
 async function networkFirst(request) {
-  const cache = await caches.open(CACHE_NAME);
+  const name = await resolveCacheName(false);
+  const cache = await caches.open(name);
   try {
-    const fresh = await fetch(request);
-    if (fresh.ok) cache.put(request, fresh.clone());
+    const fresh = await fetch(request, { cache: "no-cache" });
+    if (fresh && fresh.ok && fresh.type === "basic") {
+      cache.put(request, fresh.clone()).catch(() => {});
+    }
     return fresh;
   } catch {
-    const cached = await caches.match(request);
+    const cached = await cache.match(request, { ignoreSearch: false });
     if (cached) return cached;
-    const offline = await caches.match("./offline.html");
-    if (offline) return offline;
+    if (request.mode === "navigate") {
+      const offline = await caches.match("./offline.html");
+      if (offline) return offline;
+    }
     return new Response("오프라인 상태이고, 저장된 페이지가 없습니다.", {
       status: 503,
       headers: { "Content-Type": "text/plain; charset=utf-8" },
@@ -109,11 +168,14 @@ async function networkFirst(request) {
 }
 
 async function staleWhileRevalidate(request) {
-  const cache = await caches.open(CACHE_NAME);
+  const name = await resolveCacheName(false);
+  const cache = await caches.open(name);
   const cached = await cache.match(request);
   const network = fetch(request)
     .then((response) => {
-      if (response.ok) cache.put(request, response.clone());
+      if (response && response.ok && response.type === "basic") {
+        cache.put(request, response.clone()).catch(() => {});
+      }
       return response;
     })
     .catch(() => cached);

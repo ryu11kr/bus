@@ -7,33 +7,33 @@
       name="viewport"
       content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#F97316" />
+    <meta name="theme-color" content="#C2410C" />
     <meta
       name="description"
-      content="버스첩 - 정류장 버스시간표를 사진으로 등록·저장·크게 보는 서비스"
+      content="농어촌·시골·마을버스 정류장 시간표를 사진으로 찍어 이름별로 따로 저장하고, 오프라인에서도 큰 글씨로 확대해 보는 어르신 맞춤 무료·무광고 웹앱(PWA) 버스첩."
     />
     <meta
       name="keywords"
-      content="버스첩, 버스 시간표 저장, 정류장 시간표 저장, 버스 시간표 저장 앱, 시간표 사진 저장, 정류장 버스시간표 저장 앱, 내버스시간표, 버스 시간표 사진 저장, 정류장 버스시간표 사진 저장, bus timetable photo"
+      content="버스첩, 시골 버스 시간표 앱, 농어촌 버스 시간표, 어르신 버스 앱, 정류장 시간표 사진 저장, 마을버스 시간표, 오프라인 버스 시간표, 내버스시간표, bus timetable photo"
     />
     <meta name="author" content="버스첩 - 내 정류장 버스시간표" />
-    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <link rel="canonical" href="https://bus.uxpwa.com/" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="ko_KR" />
     <meta property="og:site_name" content="버스첩 - 내 정류장 버스시간표" />
-    <meta property="og:title" content="버스첩 - 내 정류장 버스시간표 — 정류장 버스시간표 사진 저장 서비스" />
+    <meta property="og:title" content="버스첩 — 시골·농어촌 정류장 버스시간표 사진 저장 무료 웹앱" />
     <meta
       property="og:description"
-      content="버스첩 - 정류장 버스시간표를 사진으로 등록·저장·크게 보는 서비스"
+      content="일반 사진첩처럼 밀리지 않게 정류장 이름별로 시간표 사진만 따로 모아두고, 오프라인에서도 두 손가락으로 크게 확대해 보는 어르신 맞춤 무료·무광고 버스첩."
     />
     <meta property="og:url" content="https://bus.uxpwa.com/" />
     <meta property="og:image" content="https://bus.uxpwa.com/icons/icon-512.png?v=2" />
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="버스첩 - 내 정류장 버스시간표 — 버스 정류장 시간표 사진 저장" />
+    <meta name="twitter:title" content="버스첩 — 시골·농어촌 정류장 버스시간표 사진 저장 무료 웹앱" />
     <meta
       name="twitter:description"
-      content="버스첩 - 정류장 버스시간표 사진을 등록·저장·확대. 카메라·앨범, 앱 설치, 선택적 구글 백업."
+      content="사진 밀림 없이 정류장별로 시간표 저장, 핀치 줌 큰 글씨, 오프라인 열람, 선택적 구글 로그인 백업·가족 공유까지 완전 무료·무광고."
     />
     <meta name="twitter:image" content="https://bus.uxpwa.com/icons/icon-512.png?v=2" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -59,49 +59,108 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "버스첩 - 내 정류장 버스시간표",
-        "alternateName": [
-          "내 버스 시간표",
-          "정류장 버스시간표 사진 저장 앱",
-          "정류장 버스시간표 사진 저장 서비스"
-        ],
-        "url": "https://bus.uxpwa.com/",
-        "description": "버스첩 - 정류장 버스시간표를 사진으로 등록·저장·크게 보는 서비스",
-        "applicationCategory": "UtilitiesApplication",
-        "operatingSystem": "Web, Android, iOS",
-        "inLanguage": "ko",
-        "isAccessibleForFree": true,
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "KRW"
-        },
-        "featureList": [
-          "정류장마다 시간표 사진 저장",
-          "카메라 촬영·앨범에서 등록",
-          "사진 자동 밝기·선명도 보정",
-          "전체 화면 확대·핀치 줌",
-          "앱 홈 화면 설치",
-          "오프라인 열람",
-          "구글 로그인 시 클라우드 백업"
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "@id": "https://bus.uxpwa.com/#webapp",
+            "name": "버스첩 - 내 정류장 버스시간표",
+            "alternateName": [
+              "버스첩",
+              "BusCheop",
+              "내버스시간표",
+              "시골 버스 시간표 사진 저장 앱",
+              "어르신 버스 시간표 앱"
+            ],
+            "url": "https://bus.uxpwa.com/",
+            "description": "농어촌·시골·변두리 정류장에 붙은 버스 시간표를 사진으로 찍어 정류장 이름별로 저장하고, 다른 사진이 쌓여도 뒤로 밀리지 않게 오프라인에서도 큰 글씨로 확대해 보는 무광고·100% 무료 웹앱(PWA)입니다.",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Web, Android, iOS",
+            "inLanguage": "ko",
+            "isAccessibleForFree": true,
+            "audience": {
+              "@type": "Audience",
+              "audienceType": "농어촌·시골 버스 이용자·어르신"
+            },
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "KRW"
+            },
+            "featureList": [
+              "사진 밀림 방지 (정류장 이름별 시간표 전용 보관)",
+              "사진 애칭 (버스 번호·평일/주말 구분)",
+              "핀치 줌 및 확대/축소 큰 글씨 보기",
+              "오프라인 열람 (데이터가 안 터지는 산간·농어촌 지원)",
+              "구글 로그인 백업 및 휴대폰 교체 시 자동 복원",
+              "가족·부부 지메일 정류장 공유 및 카카오톡 링크 공유",
+              "무광고 · 100% 무료 · 무결제"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://bus.uxpwa.com/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "일반 스마트폰 사진첩 대신 버스첩을 쓰면 무엇이 좋나요?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "일반 사진첩에는 다른 일상 사진이 쌓일수록 시간표 사진이 뒤로 밀려 찾기 어렵지만, 버스첩은 기억하기 쉬운 정류장 이름별로 시간표 사진만 따로 모아두어 필요할 때 바로 꺼내 크게 볼 수 있습니다."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "데이터가 안 터지는 시골이나 산간 지역에서도 시간표를 볼 수 있나요?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "네, 등록한 정류장과 시간표 사진은 기기 내부에 안전하게 저장되므로 인터넷이 안 되거나 데이터가 없는 곳에서도 오프라인으로 바로 열어볼 수 있습니다."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "구글 로그인 없이도 바로 사용할 수 있나요?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "네, 별도 회원가입이나 로그인 없이 바로 정류장을 등록하고 사용할 수 있습니다. 휴대폰을 바꾸거나 가족에게 정류장을 공유하고 싶을 때만 선택적으로 구글 로그인을 이용하시면 됩니다."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "이용 요금이나 광고가 있나요?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "아니요. 버스첩은 광고나 유료 결제가 전혀 없는 100% 무료 서비스입니다."
+                }
+              }
+            ]
+          }
         ]
       }
     </script>
   </head>
   <body class="bus-app">
-    <div id="app-update-banner" class="app-update-banner" hidden role="alert" aria-live="assertive">
-      <p class="app-update-banner-text">새 버전이 나왔어요</p>
-      <p class="app-update-banner-sub">
-        업데이트를 누르면 최신 화면으로 바뀝니다. 정류장·구글 로그인은 그대로입니다.
-      </p>
-      <button type="button" id="app-update-apply" class="big-btn primary">
-        업데이트
-      </button>
+    <div id="update-banner" class="update-banner" role="region" aria-label="앱 업데이트 알림" hidden>
+      <span id="update-banner-text" class="update-banner__text">새 버전이 준비되었어요</span>
+      <div class="update-banner__actions">
+        <button id="update-banner-apply" type="button" class="update-banner__btn">업데이트</button>
+        <button id="update-banner-close" type="button" class="update-banner__close" aria-label="닫기">
+          <svg class="shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
     </div>
 
     <div class="wrap bus-wrap">
-      <h1 class="app-name" id="app-title">버스첩 - 내 정류장 버스시간표</h1>
+      <header class="app-brand-header" id="app-brand-header">
+        <img
+          src="./icons/icon-512.png"
+          alt=""
+          width="44"
+          height="44"
+          class="app-brand-icon shrink-0"
+          decoding="async"
+        />
+        <h1 class="app-name" id="app-title">버스첩 - 내 정류장 버스시간표</h1>
+      </header>
       <p class="app-guide" id="app-lede">
         내가 원하는 이름으로 정류장을 등록하고 
         <br class="resp-br" />
@@ -225,7 +284,88 @@
           <button id="app-share-btn" type="button" class="big-btn secondary">
             앱 공유하기
           </button>
+          <button id="service-guide-btn" type="button" class="big-btn ghost service-guide-btn">
+            이 앱은 어떤 서비스인가요?
+          </button>
           <p id="install-hint" class="install-hint" hidden aria-hidden="true"></p>
+        </div>
+      </section>
+
+      <!-- 서비스 안내 뷰 -->
+      <section
+        id="view-service-guide"
+        class="view-service-guide panel-lite"
+        hidden
+        aria-labelledby="service-guide-heading"
+      >
+        <h2 id="service-guide-heading" class="service-guide-heading">버스첩 서비스 안내</h2>
+        <p class="service-guide-lede">
+          농어촌·시골·마을버스 정류장에 붙은 시간표를 사진으로 찍어 두고, 필요할 때마다 큰 글씨로 바로 꺼내 보는
+          <strong>완전 무료·무광고</strong> 웹앱입니다.
+        </p>
+
+        <article class="guide-card guide-card--tint">
+          <h3 class="guide-card-title">왜 버스첩이 필요한가요?</h3>
+          <p class="guide-card-body">
+            일반 스마트폰 사진첩에 시간표를 찍어 두면 다른 일상 사진이 쌓일수록 시간표가 뒤로 밀려 찾기 어렵습니다.
+            버스첩은 <strong>내가 기억하기 쉬운 정류장 이름별로 시간표 사진만 따로 모아</strong> 두기 때문에 언제든 바로 확인할 수 있습니다.
+          </p>
+        </article>
+
+        <article class="guide-card">
+          <h3 class="guide-card-title">3단계 초간단 사용법</h3>
+          <ol class="guide-steps">
+            <li><strong>사진 찍거나 앨범에서 등록</strong>: 정류장에서 바로 찍거나 저장해 둔 시간표 사진을 고릅니다.</li>
+            <li><strong>정류장 이름·버스번호 애칭 정하기</strong>: "집앞 정류장", "271번 평일"처럼 외우기 쉬운 이름을 붙입니다.</li>
+            <li><strong>두 손가락으로 크게 보기 · 다시 찍기 · 가족 공유</strong>: 시간표를 확대해 보고, 바뀌면 다시 찍거나 가족에게 공유할 수 있습니다.</li>
+          </ol>
+        </article>
+
+        <article class="guide-card">
+          <h3 class="guide-card-title">가족 공유 및 휴대폰 교체 주의사항</h3>
+          <p class="guide-card-body">
+            <strong>가족·부부 지메일 공유</strong>를 쓰면 받는 분은 구글 로그인 후 수락만 눌러 정류장을 바로 받을 수 있습니다.
+            휴대폰을 바꾸실 때는 먼저 <strong>구글 로그인 백업</strong>을 켜 두시고, <strong>기존 휴대폰에서 정류장이나 계정을 삭제하지 마세요.</strong>
+            새 휴대폰에서 같은 구글 아이디로 로그인하면 시간표가 자동으로 복원됩니다.
+          </p>
+        </article>
+
+        <article class="guide-card">
+          <h3 class="guide-card-title">자주 묻는 질문 (FAQ)</h3>
+          <div class="guide-faq-list">
+            <details class="guide-faq-item">
+              <summary>인터넷(데이터)이 안 터지는 시골에서도 볼 수 있나요?</summary>
+              <p class="guide-faq-answer">
+                네. 저장된 정류장과 시간표 사진은 이 기기 안에 보관되므로 데이터가 약하거나 오프라인 상태에서도 바로 열어볼 수 있습니다.
+              </p>
+            </details>
+            <details class="guide-faq-item">
+              <summary>구글 로그인을 꼭 해야 하나요?</summary>
+              <p class="guide-faq-answer">
+                아니요. 로그인 없이 바로 사용하실 수 있습니다. 휴대폰 교체 백업이나 지메일 정류장 공유가 필요할 때만 선택해서 로그인하시면 됩니다.
+              </p>
+            </details>
+            <details class="guide-faq-item">
+              <summary>요금이나 광고가 있나요?</summary>
+              <p class="guide-faq-answer">
+                버스첩은 광고나 유료 결제가 전혀 없는 100% 무료 서비스입니다.
+              </p>
+            </details>
+          </div>
+        </article>
+
+        <button
+          type="button"
+          id="btn-back-from-service-guide"
+          class="big-btn back-btn back-btn-bottom"
+        >
+          ← 정류장 리스트 보기
+        </button>
+
+        <div class="guide-reset-section">
+          <button type="button" id="btn-open-reset-device" class="guide-reset-link">
+            이 기기 데이터 초기화
+          </button>
         </div>
       </section>
 
@@ -514,17 +654,30 @@
     </dialog>
 
     <dialog
-      id="app-update-complete-dialog"
-      class="add-time-dialog bus-share-hint-dialog app-update-complete-dialog"
-      aria-labelledby="app-update-complete-title"
-      aria-describedby="app-update-complete-body"
+      id="device-reset-dialog"
+      class="add-time-dialog bus-share-hint-dialog"
+      aria-labelledby="device-reset-title"
+      aria-describedby="device-reset-body"
     >
-      <h2 id="app-update-complete-title" class="bus-share-hint-title">업데이트 완료</h2>
-      <p id="app-update-complete-body" class="dialog-help">업데이트가 완료되었습니다.</p>
+      <h2 id="device-reset-title" class="bus-share-hint-title">이 기기 데이터를 모두 지울까요?</h2>
+      <p id="device-reset-body" class="dialog-help">
+        정류장 목록, 시간표 사진, 오프라인 캐시와 앱 설정이 한 번에 삭제됩니다.
+      </p>
       <div class="dialog-actions">
-        <button type="button" id="app-update-complete-ok" class="big-btn primary">확인</button>
+        <button type="button" id="btn-cancel-reset-device" class="big-btn ghost">취소</button>
+        <button type="button" id="btn-confirm-reset-device" class="big-btn danger-solid">모두 초기화</button>
       </div>
     </dialog>
+
+    <div id="update-complete-modal" class="update-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="update-complete-title" hidden>
+      <div class="update-modal-card">
+        <h2 id="update-complete-title" class="bus-share-hint-title">업데이트 완료</h2>
+        <p id="update-complete-text" class="dialog-help"></p>
+        <div class="update-modal-actions">
+          <button type="button" id="update-complete-close" class="big-btn primary">확인</button>
+        </div>
+      </div>
+    </div>
 
     <dialog
       id="pwa-install-guide-dialog"
@@ -612,7 +765,7 @@
     <script src="./js/stop-photos.js"></script>
     <script src="./js/bus-routes.js"></script>
     <script src="./js/bus-local-store.js"></script>
-    <script src="./js/app.js"></script>
+    <script type="module" src="./js/app.js"></script>
     <script type="module" src="./js/cloud-sync.js"></script>
 
 	  <script type="text/javascript" src="//wcs.pstatic.net/wcslog.js"></script>

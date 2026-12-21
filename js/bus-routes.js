@@ -25,6 +25,9 @@
     if (head === "share" && parts.length === 1) {
       return { view: "share" };
     }
+    if (head === "guide" && parts.length === 1) {
+      return { view: "guide" };
+    }
 
     return { view: "list" };
   }
@@ -72,6 +75,7 @@
       return qs ? `${base}?${qs}` : base;
     }
     if (route.view === "share") return "/share";
+    if (route.view === "guide") return "/guide";
     return "/";
   }
 
@@ -96,7 +100,12 @@
 
   function isSubView(route) {
     if (!route) return false;
-    return route.view === "stop" || route.view === "link" || route.view === "share";
+    return (
+      route.view === "stop" ||
+      route.view === "link" ||
+      route.view === "share" ||
+      route.view === "guide"
+    );
   }
 
   function usesLegacyHash() {

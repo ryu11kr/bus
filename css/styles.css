@@ -1,6 +1,6 @@
-﻿:root {
+:root {
   color-scheme: light;
-  --bg: #e9edf0;
+  --bg: #eef1f4;
   --bg-raised: #ffffff;
   --line: #c5cad0;
   --text: #000;
@@ -454,32 +454,105 @@ footer {
 
 /* ── 마을 버스 (노약자·야외 가독성) ── */
 
-.app-update-banner {
-  position: fixed;
-  inset: auto 0 0 0;
-  z-index: 1000;
-  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
-  text-align: center;
+.update-banner[hidden] {
+  display: none !important;
+}
+
+.update-banner {
+  position: relative;
+  width: 100%;
+  z-index: 60;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
   background: var(--brand-deep);
   color: #fff;
-  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.2);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
-.app-update-banner-text {
-  margin: 0;
-  font-size: 1.45rem;
+.update-banner__text {
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.35;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.update-banner__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.update-banner__btn {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--brand-deep);
+  font-size: 0.875rem;
   font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.app-update-banner-sub {
-  margin: 0.35rem 0 0.85rem;
-  font-size: 1.1rem;
-  font-weight: 600;
+.update-banner__close {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }
 
-.app-update-banner .big-btn {
-  max-width: 20rem;
-  margin: 0 auto;
+.shrink-0 {
+  flex-shrink: 0;
+}
+
+.update-modal-backdrop[hidden] {
+  display: none !important;
+}
+
+.update-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.45);
+  touch-action: none;
+}
+
+.update-modal-card {
+  width: 100%;
+  max-width: 310px;
+  background: #fff;
+  color: var(--text);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+  text-align: center;
+}
+
+.update-modal-actions {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
+}
+
+.update-modal-actions .big-btn {
+  max-width: 140px;
 }
 
 .bus-app {
@@ -504,10 +577,33 @@ footer {
   width: min(52rem, calc(100% - 1.25rem));
 }
 
-.app-name {
+.app-brand-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
   margin: 0 0 1rem;
-  font-size: clamp(1.75rem, 6vw, 2.25rem);
-  text-align: center;
+}
+
+.app-brand-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1.5px solid var(--brand-tint-border);
+  box-shadow: 0 4px 12px rgba(194, 65, 12, 0.14);
+  object-fit: cover;
+}
+
+.app-name {
+  margin: 0;
+  font-size: clamp(1.55rem, 5.5vw, 2.1rem);
+  text-align: left;
+  line-height: 1.2;
+}
+
+body.bus-hide-app-title .app-brand-header,
+body.bus-hide-app-title .app-name {
+  display: none;
 }
 
 .app-guide {
@@ -1134,9 +1230,9 @@ footer {
 }
 
 .big-btn.primary {
-  background: var(--brand);
+  background: var(--brand-deep);
   color: #fff;
-  border-color: var(--brand-dark);
+  border-color: var(--brand-ink);
   box-shadow: none;
 }
 
@@ -1617,9 +1713,10 @@ body.bus-hide-app-title .wrap.bus-wrap {
   padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
 }
 
+body.bus-link-share-page .app-brand-header,
 body.bus-link-share-page .app-name,
 body.bus-link-share-page .app-guide,
-body.bus-link-share-page #app-update-banner {
+body.bus-link-share-page #update-banner {
   display: none !important;
 }
 
@@ -1647,12 +1744,14 @@ body.bus-link-share-page .detail-stop-name {
   word-break: keep-all;
 }
 
+body.bus-link-loading .app-brand-header,
 body.bus-link-loading .app-name,
 body.bus-link-loading .app-guide,
-body.bus-link-loading #app-update-banner,
+body.bus-link-loading #update-banner,
 body.bus-link-loading #view-list,
 body.bus-link-loading #view-detail,
-body.bus-link-loading #view-app-share {
+body.bus-link-loading #view-app-share,
+body.bus-link-loading #view-service-guide {
   display: none !important;
 }
 
@@ -2019,3 +2118,118 @@ body.bus-app button.detail-photo-hit:focus-visible {
   cursor: not-allowed;
 }
 
+
+/* 서비스 안내 뷰 */
+.service-guide-btn {
+  margin-top: 0.15rem;
+}
+
+.view-service-guide {
+  padding: 1.25rem 1.05rem;
+  border-radius: 18px;
+  border: 1.5px solid var(--brand-tint-border);
+  background: var(--bg-raised);
+}
+
+.view-service-guide[hidden] {
+  display: none;
+}
+
+.service-guide-heading {
+  margin: 0 0 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.service-guide-lede {
+  margin: 0 0 1.1rem;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.guide-card {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border-radius: 14px;
+  border: 1.5px solid var(--brand-tint-border);
+  background: #fff;
+}
+
+.guide-card--tint {
+  background: var(--brand-tint);
+}
+
+.guide-card-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--brand-ink);
+}
+
+.guide-card-body {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.6;
+}
+
+.guide-steps {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.55rem;
+  font-size: 1.02rem;
+  line-height: 1.55;
+}
+
+.guide-faq-list {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.guide-faq-item {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  padding: 0.7rem 0.85rem;
+}
+
+.guide-faq-item summary {
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.45;
+}
+
+.guide-faq-answer {
+  margin: 0.55rem 0 0;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.guide-reset-section {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+
+.guide-reset-link {
+  border: 0;
+  background: transparent;
+  padding: 0.45rem 0.65rem;
+  color: var(--danger);
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.big-btn.danger-solid {
+  background: var(--danger);
+  color: #fff;
+  border-color: #9f1239;
+}

@@ -1242,6 +1242,9 @@ function bindServiceGuideUi() {
   document.querySelector("#btn-back-from-service-guide")?.addEventListener("click", () => {
     goBackOrList();
   });
+  document.querySelector("#btn-back-from-service-guide-top")?.addEventListener("click", () => {
+    goBackOrList();
+  });
 
   const resetDialog = document.querySelector("#device-reset-dialog");
   const openResetBtn = document.querySelector("#btn-open-reset-device");
@@ -1362,6 +1365,12 @@ function renderStopList() {
     const row = document.createElement("span");
     row.className = "stop-card-row";
 
+    const iconBox = document.createElement("span");
+    iconBox.className = "stop-card-icon shrink-0";
+    iconBox.setAttribute("aria-hidden", "true");
+    iconBox.innerHTML =
+      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>';
+
     const name = document.createElement("span");
     name.className = "stop-card-name";
     name.textContent = stop.name;
@@ -1372,7 +1381,7 @@ function renderStopList() {
     cta.setAttribute("aria-hidden", "true");
     cta.textContent = "시간표 보기 ›";
 
-    row.append(name, cta);
+    row.append(iconBox, name, cta);
     btn.append(row);
     btn.addEventListener("click", () => {
       setActiveStopId(stop.id);

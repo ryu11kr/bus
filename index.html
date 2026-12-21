@@ -157,8 +157,8 @@
         <img
           src="./icons/icon-512.png"
           alt=""
-          width="44"
-          height="44"
+          width="64"
+          height="64"
           class="app-brand-icon shrink-0"
           decoding="async"
         />
@@ -195,11 +195,13 @@
             정류장등록
           </h2>
           <div class="big-actions list-actions stop-register-actions">
-            <button type="button" id="btn-new-camera" class="big-btn primary">
-              사진찍어 등록
+            <button type="button" id="btn-new-camera" class="big-btn primary big-btn--icon">
+              <svg class="shrink-0" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+              <span>사진찍어 등록</span>
             </button>
-            <button type="button" id="btn-new-album" class="big-btn secondary">
-              앨범에서 등록
+            <button type="button" id="btn-new-album" class="big-btn secondary big-btn--icon">
+              <svg class="shrink-0" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+              <span>앨범에서 등록</span>
             </button>
           </div>
         </section>
@@ -281,14 +283,17 @@
 
 
         <div class="home-install-block">
-          <button id="install-btn" type="button" class="big-btn primary install-btn" hidden>
-            앱 설치하기
+          <button id="install-btn" type="button" class="big-btn primary install-btn big-btn--icon" hidden>
+            <svg class="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            <span>앱 설치하기</span>
           </button>
-          <button id="app-share-btn" type="button" class="big-btn secondary">
-            앱 공유하기
+          <button id="app-share-btn" type="button" class="big-btn secondary big-btn--icon">
+            <svg class="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+            <span>앱 공유하기</span>
           </button>
-          <button id="service-guide-btn" type="button" class="big-btn ghost service-guide-btn">
-            이 앱은 어떤 서비스인가요?
+          <button id="service-guide-btn" type="button" class="big-btn ghost service-guide-btn big-btn--icon">
+            <svg class="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
+            <span>이 앱은 어떤 서비스인가요?</span>
           </button>
           <p id="install-hint" class="install-hint" hidden aria-hidden="true"></p>
         </div>
@@ -301,7 +306,24 @@
         hidden
         aria-labelledby="service-guide-heading"
       >
-        <h2 id="service-guide-heading" class="service-guide-heading">버스첩 서비스 안내</h2>
+        <button
+          type="button"
+          id="btn-back-from-service-guide-top"
+          class="big-btn secondary detail-back-top-btn"
+        >
+          ← 정류장 리스트 보기
+        </button>
+        <div class="service-guide-hero">
+          <img
+            src="./icons/icon-512.png"
+            alt=""
+            width="56"
+            height="56"
+            class="service-guide-hero-icon shrink-0"
+            decoding="async"
+          />
+          <h2 id="service-guide-heading" class="service-guide-heading">버스첩 서비스 안내</h2>
+        </div>
         <p class="service-guide-lede">
           농어촌·시골·마을버스 정류장에 붙은 시간표를 사진으로 찍어 두고, 필요할 때마다 큰 글씨로 바로 꺼내 보는
           <strong>완전 무료·무광고</strong> 웹앱입니다.

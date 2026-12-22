@@ -124,11 +124,21 @@ self.addEventListener("fetch", (event) => {
 
   const path = url.pathname.replace(/\/$/, "");
   if (
-    /\/(?:js\/[^/]+\.js|css\/[^/]+\.css|version\.json|index\.html|cloud-sync\.runtime\.json|cloud-sync\.config\.json)$/.test(
+    /\/(?:js\/[^/]+\.js|css\/[^/]+\.css|version\.json|index\.html)$/.test(
       path
     )
   ) {
     event.respondWith(networkFirst(request));
+    return;
+  }
+
+  // 빌드마다 캐시 이름이 바뀔 때만 갱신되는 정적 설정·아이콘은 캐시 우선 (CDN 요청 절감)
+  if (
+    /\/(?:pwa\.config\.json|cloud-sync\.config\.json|cloud-sync\.runtime\.json|manifest\.webmanifest|offline\.html)$/.test(
+      path
+    )
+  ) {
+    event.respondWith(cacheFirst(request, true));
     return;
   }
 
@@ -186,10 +196,10 @@ async function networkFirst(request) {
   }
 }
 
-async function cacheFirst(request) {
+async function cacheFirst(request, ignoreSearch = false) {
   const name = await resolveCacheName(false);
   const cache = await caches.open(name);
-  const cached = await cache.match(request);
+  const cached = await cache.match(request, { ignoreSearch });
   if (cached) return cached;
   const response = await fetch(request);
   if (response && response.ok && response.type === "basic") {

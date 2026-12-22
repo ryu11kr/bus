@@ -14,7 +14,8 @@ const VERSION_URL = "./version.json";
 const DISMISSED_BUILD_KEY = "bus_dismissed_build";
 const UPDATE_TARGET_BUILD_KEY = "bus_update_target_build";
 const LOCAL_POLL_INTERVAL_MS = 3 * 1000;
-const PROD_POLL_INTERVAL_MS = 45 * 1000;
+const PROD_POLL_INTERVAL_MS = 5 * 60 * 1000;
+const MIN_CHECK_GAP_MS = 60 * 1000;
 
 let loadedBuild = null;
 let latestKnownBuild = null;
@@ -24,6 +25,7 @@ let waitingWorker = null;
 let reloadRequestedByUser = false;
 let isReloading = false;
 let checkInFlight = false;
+let lastCheckAt = 0;
 let pollTimer = null;
 
 /** @type {() => boolean} */
@@ -195,6 +197,7 @@ export function dismissUpdateBanner() {
 export async function checkForUpdates() {
   if (checkInFlight) return;
   checkInFlight = true;
+  lastCheckAt = Date.now();
   try {
     const nextBuild = await fetchBuildVersion();
     if (nextBuild === null) return;
@@ -296,15 +299,16 @@ export async function initAppUpdater(opts = {}) {
 
   // 3. Re-check on tab resume / window focus / iOS bfcache pageshow / online / periodic interval
   const triggerCheck = () => {
-    if (document.visibilityState === "visible") {
-      checkForUpdates().catch(() => {});
-    }
+    if (document.visibilityState !== "visible") return;
+    // 탭 복귀·포커스 이벤트가 연달아 발생해도 요청은 최소 간격(로컬 개발 제외)을 둔다
+    if (!isLocalDevHost() && Date.now() - lastCheckAt < MIN_CHECK_GAP_MS) return;
+    checkForUpdates().catch(() => {});
   };
   document.addEventListener("visibilitychange", triggerCheck);
   window.addEventListener("focus", triggerCheck);
   window.addEventListener("pageshow", (event) => {
     if (event.persisted || document.visibilityState === "visible") {
-      checkForUpdates().catch(() => {});
+      triggerCheck();
     }
   });
   window.addEventListener("online", () => {

@@ -78,7 +78,7 @@ window.busAppIsCloudSignedIn = () => cloudSessionSignedIn;
  */
 async function loadCloudSyncRuntime() {
   try {
-    const response = await fetch(`./cloud-sync.runtime.json?t=${Date.now()}`, {
+    const response = await fetch("./cloud-sync.runtime.json", {
       cache: "no-store",
     });
     if (!response.ok) return null;

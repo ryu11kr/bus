@@ -37,6 +37,20 @@ let cachedName = null;
 
 async function resolveCacheName(forceRefresh = false) {
   if (cachedName && !forceRefresh) return cachedName;
+  if (!forceRefresh) {
+    // SW가 깨어날 때마다 version.json 을 다시 받지 않도록 기존 캐시 키(가장 높은 빌드)를 우선 사용 (CDN 요청 절감)
+    const existing = (await caches.keys())
+      .filter((k) => k.startsWith(`${FALLBACK_CACHE_PREFIX}-`))
+      .sort((a, b) => {
+        const na = parseInt(a.split("-").pop() || "0", 10);
+        const nb = parseInt(b.split("-").pop() || "0", 10);
+        return nb - na;
+      });
+    if (existing[0]) {
+      cachedName = existing[0];
+      return cachedName;
+    }
+  }
   try {
     const res = await fetch(`${VERSION_URL}?t=${Date.now()}`, { cache: "no-store" });
     if (res.ok) {
@@ -118,6 +132,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  if (/\/(?:icons|images)\/[^/]+$/.test(path)) {
+    event.respondWith(cacheFirst(request));
+    return;
+  }
+
   event.respondWith(staleWhileRevalidate(request));
 });
 
@@ -165,6 +184,18 @@ async function networkFirst(request) {
       headers: { "Content-Type": "text/plain; charset=utf-8" },
     });
   }
+}
+
+async function cacheFirst(request) {
+  const name = await resolveCacheName(false);
+  const cache = await caches.open(name);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response && response.ok && response.type === "basic") {
+    cache.put(request, response.clone()).catch(() => {});
+  }
+  return response;
 }
 
 async function staleWhileRevalidate(request) {

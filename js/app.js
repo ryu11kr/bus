@@ -116,7 +116,7 @@ async function init() {
 
 async function loadConfig() {
   try {
-    const response = await fetch("./pwa.config.json", { cache: "no-store" });
+    const response = await fetch("./pwa.config.json");
     if (response.ok) pwaConfig = await response.json();
   } catch {
     pwaConfig = null;

@@ -36,7 +36,7 @@ let cloudSyncCfg = null;
 async function loadCloudSyncConfig() {
   const cfg = { ...DEFAULT_CLOUD_SYNC_CONFIG };
   try {
-    const response = await fetch("./cloud-sync.config.json", { cache: "no-store" });
+    const response = await fetch("./cloud-sync.config.json");
     if (!response.ok) return cfg;
     const data = await response.json();
     if (typeof data === "object" && data) {
@@ -78,9 +78,7 @@ window.busAppIsCloudSignedIn = () => cloudSessionSignedIn;
  */
 async function loadCloudSyncRuntime() {
   try {
-    const response = await fetch("./cloud-sync.runtime.json", {
-      cache: "no-store",
-    });
+    const response = await fetch("./cloud-sync.runtime.json");
     if (!response.ok) return null;
     const data = await response.json();
     if (!data || typeof data !== "object") return null;

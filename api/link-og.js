@@ -5,7 +5,7 @@ import { LINK_SHARE_BRAND, buildLinkShareCaption } from "./_lib/linkShareCaption
 import { sanitizeStopForLink } from "./_lib/linkStopPayload.js";
 
 const PUBLIC_ORIGIN = "https://bus.uxpwa.com";
-const OG_IMAGE = `${PUBLIC_ORIGIN}/icons/icon-512.png?v=2`;
+const OG_IMAGE = `${PUBLIC_ORIGIN}/og-banner.jpg?v=3`;
 
 function escapeHtml(raw) {
   return String(raw)
@@ -71,7 +71,10 @@ export default async function handler(req, res) {
   <meta property="og:title" content="${safeTitle}" />
   <meta property="og:url" content="${safeUrl}" />
   <meta property="og:image" content="${OG_IMAGE}" />
-  <meta name="twitter:card" content="summary" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="버스첩 — 내 정류장 버스시간표" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="${safeTitle}" />
   <meta name="twitter:image" content="${OG_IMAGE}" />
   <link rel="canonical" href="${safeUrl}" />

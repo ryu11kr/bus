@@ -13,9 +13,9 @@ import { pushScrollLock, popScrollLock, persistBusScrollForReload } from "./moda
 const VERSION_URL = "./version.json";
 const DISMISSED_BUILD_KEY = "bus_dismissed_build";
 const UPDATE_TARGET_BUILD_KEY = "bus_update_target_build";
+const LAST_CHECK_AT_KEY = "bus_last_update_check_at";
 const LOCAL_POLL_INTERVAL_MS = 3 * 1000;
-const PROD_POLL_INTERVAL_MS = 5 * 60 * 1000;
-const MIN_CHECK_GAP_MS = 60 * 1000;
+const PROD_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 let loadedBuild = null;
 let latestKnownBuild = null;
@@ -25,7 +25,6 @@ let waitingWorker = null;
 let reloadRequestedByUser = false;
 let isReloading = false;
 let checkInFlight = false;
-let lastCheckAt = 0;
 let pollTimer = null;
 
 /** @type {() => boolean} */
@@ -57,6 +56,30 @@ function writeStoredBuild(key, value) {
   } catch {
     // Ignore storage quota / privacy mode errors
   }
+}
+
+function readLastCheckAt() {
+  try {
+    const raw = window.localStorage.getItem(LAST_CHECK_AT_KEY);
+    if (!raw) return 0;
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writeLastCheckAt(ts = Date.now()) {
+  try {
+    window.localStorage.setItem(LAST_CHECK_AT_KEY, String(ts));
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
+function shouldRunAutoCheck() {
+  if (isLocalDevHost()) return true;
+  return Date.now() - readLastCheckAt() >= PROD_CHECK_INTERVAL_MS;
 }
 
 export function getLoadedBuild() {
@@ -195,12 +218,12 @@ export function dismissUpdateBanner() {
 }
 
 export async function checkForUpdates() {
-  if (checkInFlight) return;
+  if (checkInFlight) return { status: "busy", build: loadedBuild };
   checkInFlight = true;
-  lastCheckAt = Date.now();
   try {
     const nextBuild = await fetchBuildVersion();
-    if (nextBuild === null) return;
+    if (nextBuild === null) return { status: "offline", build: loadedBuild };
+    writeLastCheckAt();
 
     if (loadedBuild === null) {
       loadedBuild = nextBuild;
@@ -212,7 +235,7 @@ export async function checkForUpdates() {
         dismissedBuild = null;
         showUpdateCompleteModal(loadedBuild);
       }
-      return;
+      return { status: "current", build: loadedBuild };
     }
 
     if (latestKnownBuild === null || nextBuild > latestKnownBuild) {
@@ -225,10 +248,18 @@ export async function checkForUpdates() {
         swRegistration.update().catch(() => {});
       }
       showUpdateBanner(nextBuild);
+      return { status: "update-available", build: nextBuild };
     }
+    return { status: "current", build: loadedBuild };
   } finally {
     checkInFlight = false;
   }
+}
+
+export async function checkForUpdatesManual() {
+  dismissedBuild = null;
+  writeStoredBuild(DISMISSED_BUILD_KEY, null);
+  return checkForUpdates();
 }
 
 function wireServiceWorker(reg) {
@@ -261,9 +292,38 @@ export async function initAppUpdater(opts = {}) {
   if (applyBtn) applyBtn.addEventListener("click", () => { applyUpdate().catch(() => {}); });
   if (closeBtn) closeBtn.addEventListener("click", dismissUpdateBanner);
 
+  const manualCheckBtn = document.getElementById("btn-check-app-update");
+  const manualStatusEl = document.getElementById("guide-app-update-status");
+  if (manualCheckBtn) {
+    manualCheckBtn.addEventListener("click", async () => {
+      manualCheckBtn.disabled = true;
+      if (manualStatusEl) {
+        manualStatusEl.hidden = false;
+        manualStatusEl.textContent = "업데이트를 확인하는 중…";
+      }
+      try {
+        const res = await checkForUpdatesManual();
+        const build = res?.build ?? getLoadedBuild();
+        if (manualStatusEl) {
+          manualStatusEl.hidden = false;
+          if (res?.status === "update-available") {
+            manualStatusEl.textContent = `새 버전이 있습니다 (빌드 ${res.build}). 상단 배너에서 업데이트하세요.`;
+          } else if (res?.status === "offline") {
+            manualStatusEl.textContent = "확인 실패 — 네트워크 연결을 확인한 뒤 다시 시도해 주세요.";
+          } else {
+            manualStatusEl.textContent = build ? `최신 버전입니다 (빌드 ${build})` : "최신 버전입니다";
+          }
+        }
+      } finally {
+        manualCheckBtn.disabled = false;
+      }
+    });
+  }
+
   // 1. Capture loadedBuild strictly from version.json (null on failure)
   const initialBuild = await fetchBuildVersion();
   if (initialBuild !== null) {
+    writeLastCheckAt();
     loadedBuild = initialBuild;
     latestKnownBuild = initialBuild;
     updateBuildBadges(loadedBuild);
@@ -297,25 +357,26 @@ export async function initAppUpdater(opts = {}) {
     }
   }
 
-  // 3. Re-check on tab resume / window focus / iOS bfcache pageshow / online / periodic interval
+  // 3. Re-check on tab resume / online (24h gate in production, 3s polling in local dev)
   const triggerCheck = () => {
     if (document.visibilityState !== "visible") return;
-    // 탭 복귀·포커스 이벤트가 연달아 발생해도 요청은 최소 간격(로컬 개발 제외)을 둔다
-    if (!isLocalDevHost() && Date.now() - lastCheckAt < MIN_CHECK_GAP_MS) return;
+    if (!shouldRunAutoCheck()) return;
     checkForUpdates().catch(() => {});
   };
   document.addEventListener("visibilitychange", triggerCheck);
-  window.addEventListener("focus", triggerCheck);
-  window.addEventListener("pageshow", (event) => {
-    if (event.persisted || document.visibilityState === "visible") {
-      triggerCheck();
-    }
-  });
   window.addEventListener("online", () => {
+    if (!shouldRunAutoCheck()) return;
     checkForUpdates().catch(() => {});
   });
 
-  const intervalMs = isLocalDevHost() ? LOCAL_POLL_INTERVAL_MS : PROD_POLL_INTERVAL_MS;
-  if (pollTimer) clearInterval(pollTimer);
-  pollTimer = setInterval(triggerCheck, intervalMs);
+  if (isLocalDevHost()) {
+    window.addEventListener("focus", triggerCheck);
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted || document.visibilityState === "visible") {
+        triggerCheck();
+      }
+    });
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(triggerCheck, LOCAL_POLL_INTERVAL_MS);
+  }
 }

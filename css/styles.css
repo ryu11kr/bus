@@ -2363,6 +2363,23 @@ body.bus-app button.detail-photo-hit:focus-visible {
   color: var(--text);
 }
 
+.guide-update-section {
+  margin-top: 1.25rem;
+  text-align: center;
+}
+
+.guide-update-btn {
+  width: 100%;
+  min-height: 44px;
+}
+
+.guide-app-update-status {
+  margin: 0.5rem 0 0;
+  font-size: 0.92rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
 .guide-reset-section {
   margin-top: 1.5rem;
   padding-top: 1rem;

@@ -207,19 +207,3 @@ async function cacheFirst(request, ignoreSearch = false) {
   }
   return response;
 }
-
-async function staleWhileRevalidate(request) {
-  const name = await resolveCacheName(false);
-  const cache = await caches.open(name);
-  const cached = await cache.match(request);
-  const network = fetch(request)
-    .then((response) => {
-      if (response && response.ok && response.type === "basic") {
-        cache.put(request, response.clone()).catch(() => {});
-      }
-      return response;
-    })
-    .catch(() => cached);
-
-  return cached || network;
-}

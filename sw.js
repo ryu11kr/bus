@@ -7,6 +7,7 @@ const VERSION_URL = "./version.json";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
+  "./guide.html",
   "./offline.html",
   "./css/styles.css",
   "./css/base.css",
@@ -26,6 +27,7 @@ const PRECACHE_ASSETS = [
   "./js/bus-history.js",
   "./js/bus-guide.js",
   "./js/bus-detail.js",
+  "./js/guide.js",
   "./js/app.js",
   "./js/bus-pwa-install.js",
   "./js/cloud-sync.js",
@@ -132,7 +134,7 @@ self.addEventListener("fetch", (event) => {
 
   const path = url.pathname.replace(/\/$/, "");
   if (
-    /\/(?:js\/[^/]+\.js|css\/[^/]+\.css|version\.json|index\.html)$/.test(
+    /\/(?:js\/[^/]+\.js|css\/[^/]+\.css|version\.json|(?:index|guide)\.html)$/.test(
       path
     )
   ) {

@@ -6,7 +6,7 @@ import {
   renderStopDetailForStop,
   syncDetailReadOnly,
 } from "./bus-detail.js";
-import { bindAppShareUi, bindServiceGuideUi } from "./bus-guide.js";
+import { bindAppShareUi } from "./bus-guide.js";
 import {
   bindBusHistory,
   busRouteHistoryState,
@@ -24,7 +24,6 @@ import {
   setPhotoViewerHistoryPushed,
   showAppShareView,
   showListView,
-  showServiceGuideView,
   syncHomeIntroForCurrentView,
   updateHomeIntroChrome,
 } from "./bus-history.js";
@@ -195,19 +194,11 @@ function initApp() {
     syncBusFormDialogHistoryAfterClose(closedDialogId);
   });
   bindBusStatusDialog();
-  const guideDeps = {
-    showListView,
+  bindAppShareUi({
     showAppShareView,
-    showServiceGuideView,
     goBackOrList,
-    renderStopList,
-    updateHomeIntroChrome,
-    notifyBusStopsChanged,
-    clearActiveLinkShareToken: () => setActiveLinkShareToken(null),
     getPwaConfig: () => pwaConfig,
-  };
-  bindAppShareUi(guideDeps);
-  bindServiceGuideUi(guideDeps);
+  });
   bindPhotoViewer({
     getActiveStop,
     getActivePhoto,

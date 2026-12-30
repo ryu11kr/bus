@@ -1,0 +1,123 @@
+/* 버스첩 — 서비스 안내(guide.html) 전용 독립 엔트리 */
+import { initAppUpdater } from "./app-updater.js";
+import {
+  bindBusFormModalScrollLock,
+  bindBusStatusDialog,
+  setBusStatus,
+  syncBusFormModalScrollLock,
+} from "./modal.js";
+
+function bindPinchZoomGuard() {
+  const blockTwoFinger = (e) => {
+    if (e.touches && e.touches.length > 1) e.preventDefault();
+  };
+  document.addEventListener("touchstart", blockTwoFinger, { passive: false });
+  document.addEventListener("touchmove", blockTwoFinger, { passive: false });
+  for (const evt of ["gesturestart", "gesturechange", "gestureend"]) {
+    document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
+  }
+}
+
+async function resetAllDeviceData() {
+  try {
+    localStorage.clear();
+  } catch {
+    /* ignore */
+  }
+  try {
+    sessionStorage.clear();
+  } catch {
+    /* ignore */
+  }
+  if (window.BusLocalStore) {
+    try {
+      await window.BusLocalStore.clear();
+    } catch {
+      /* ignore */
+    }
+  }
+  if (typeof indexedDB !== "undefined" && typeof indexedDB.databases === "function") {
+    try {
+      const dbs = await indexedDB.databases();
+      await Promise.all(
+        dbs
+          .filter((db) => db?.name)
+          .map(
+            (db) =>
+              new Promise((resolve) => {
+                const req = indexedDB.deleteDatabase(db.name);
+                req.onsuccess = () => resolve();
+                req.onerror = () => resolve();
+                req.onblocked = () => resolve();
+              })
+          )
+      );
+    } catch {
+      /* ignore */
+    }
+  }
+  if ("caches" in window) {
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((key) => caches.delete(key)));
+    } catch {
+      /* ignore */
+    }
+  }
+  if ("serviceWorker" in navigator) {
+    try {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((reg) => reg.unregister()));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  setBusStatus("이 기기의 모든 데이터를 초기화했습니다.");
+}
+
+function bindResetDeviceDialog() {
+  const resetDialog = document.querySelector("#device-reset-dialog");
+  const openResetBtn = document.querySelector("#btn-open-reset-device");
+  const cancelResetBtn = document.querySelector("#btn-cancel-reset-device");
+  const confirmResetBtn = document.querySelector("#btn-confirm-reset-device");
+
+  openResetBtn?.addEventListener("click", () => {
+    if (!resetDialog) return;
+    if (typeof resetDialog.showModal === "function") {
+      resetDialog.showModal();
+      syncBusFormModalScrollLock();
+    }
+  });
+
+  cancelResetBtn?.addEventListener("click", () => {
+    if (resetDialog?.open) resetDialog.close();
+  });
+
+  resetDialog?.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    if (resetDialog.open) resetDialog.close();
+  });
+
+  confirmResetBtn?.addEventListener("click", async () => {
+    if (confirmResetBtn.disabled) return;
+    confirmResetBtn.disabled = true;
+    try {
+      if (resetDialog?.open) resetDialog.close();
+      syncBusFormModalScrollLock();
+      await resetAllDeviceData();
+    } finally {
+      confirmResetBtn.disabled = false;
+    }
+  });
+}
+
+function initGuidePage() {
+  bindPinchZoomGuard();
+  bindBusFormModalScrollLock();
+  bindBusStatusDialog();
+  bindResetDeviceDialog();
+  initAppUpdater().catch(() => {});
+}
+
+initGuidePage();

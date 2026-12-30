@@ -260,7 +260,7 @@ export function navigateBusRoute(route, { skipRoute = false, preserveScroll = fa
     return;
   }
   if (route.view === "guide") {
-    showServiceGuideView({ skipRoute });
+    window.location.replace("./guide.html");
     return;
   }
   if (route.view === "stop" && route.id) {
@@ -322,11 +322,9 @@ export function scrollBusMainToTop() {
 export function showListView(opts = {}) {
   const detail = document.querySelector("#view-detail");
   const share = document.querySelector("#view-app-share");
-  const guide = document.querySelector("#view-service-guide");
   const fromSubView =
     Boolean(detail && !detail.hasAttribute("hidden")) ||
-    Boolean(share && !share.hasAttribute("hidden")) ||
-    Boolean(guide && !guide.hasAttribute("hidden"));
+    Boolean(share && !share.hasAttribute("hidden"));
 
   setLinkViewStop(null);
   activeLinkShareToken = null;
@@ -338,7 +336,6 @@ export function showListView(opts = {}) {
   document.querySelector("#view-list")?.removeAttribute("hidden");
   document.querySelector("#view-detail")?.setAttribute("hidden", "");
   document.querySelector("#view-app-share")?.setAttribute("hidden", "");
-  document.querySelector("#view-service-guide")?.setAttribute("hidden", "");
   historyDeps?.renderStopList();
   syncHomeIntroForCurrentView();
   if (!opts.skipRoute) {
@@ -357,7 +354,6 @@ export function showDetailView(opts = {}) {
   setAppTitleVisible(false);
   document.querySelector("#view-list")?.setAttribute("hidden", "");
   document.querySelector("#view-app-share")?.setAttribute("hidden", "");
-  document.querySelector("#view-service-guide")?.setAttribute("hidden", "");
   document.querySelector("#view-detail")?.removeAttribute("hidden");
   syncHomeIntroForCurrentView();
   if (enteringFromList && !opts.preserveScroll) scrollBusMainToTop();
@@ -370,29 +366,12 @@ export function showAppShareView(opts = {}) {
   setAppTitleVisible(false);
   document.querySelector("#view-list")?.setAttribute("hidden", "");
   document.querySelector("#view-detail")?.setAttribute("hidden", "");
-  document.querySelector("#view-service-guide")?.setAttribute("hidden", "");
   document.querySelector("#view-app-share")?.removeAttribute("hidden");
   syncHomeIntroForCurrentView();
   renderAppSharePage(historyDeps?.getPwaConfig() || null);
   window.scrollTo({ top: 0, behavior: "smooth" });
   if (!opts.skipRoute) {
     commitBusRoute({ view: "share" });
-  }
-}
-
-export function showServiceGuideView(opts = {}) {
-  collapseListPanelDetails();
-  const stopManage = document.querySelector("#detail-stop-manage");
-  if (stopManage) stopManage.open = false;
-  setAppTitleVisible(false);
-  document.querySelector("#view-list")?.setAttribute("hidden", "");
-  document.querySelector("#view-detail")?.setAttribute("hidden", "");
-  document.querySelector("#view-app-share")?.setAttribute("hidden", "");
-  document.querySelector("#view-service-guide")?.removeAttribute("hidden");
-  syncHomeIntroForCurrentView();
-  window.scrollTo({ top: 0, behavior: "smooth" });
-  if (!opts.skipRoute) {
-    commitBusRoute({ view: "guide" });
   }
 }
 

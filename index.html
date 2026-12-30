@@ -291,116 +291,11 @@
             <svg class="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
             <span>앱 공유하기</span>
           </button>
-          <button id="service-guide-btn" type="button" class="big-btn ghost service-guide-btn big-btn--icon">
+          <a id="service-guide-btn" href="./guide.html" class="big-btn ghost service-guide-btn big-btn--icon">
             <svg class="shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
             <span>이 앱은 어떤 서비스인가요?</span>
-          </button>
+          </a>
           <p id="install-hint" class="install-hint" hidden aria-hidden="true"></p>
-        </div>
-      </section>
-
-      <!-- 서비스 안내 뷰 -->
-      <section
-        id="view-service-guide"
-        class="view-service-guide panel-lite"
-        hidden
-        aria-labelledby="service-guide-heading"
-      >
-        <button
-          type="button"
-          id="btn-back-from-service-guide-top"
-          class="big-btn secondary detail-back-top-btn"
-        >
-          ← 정류장 리스트 보기
-        </button>
-        <div class="service-guide-hero">
-          <img
-            src="./icons/icon-512.png"
-            alt=""
-            width="56"
-            height="56"
-            class="service-guide-hero-icon shrink-0"
-            decoding="async"
-          />
-          <h2 id="service-guide-heading" class="service-guide-heading">버스첩 서비스 안내</h2>
-        </div>
-        <p class="service-guide-lede">
-          농어촌·시골·마을버스 정류장에 붙은 시간표를 사진으로 찍어 두고, 필요할 때마다 큰 글씨로 바로 꺼내 보는
-          <strong>완전 무료·무광고</strong> 웹앱입니다.
-        </p>
-
-        <article class="guide-card guide-card--tint">
-          <h3 class="guide-card-title">왜 버스첩이 필요한가요?</h3>
-          <p class="guide-card-body">
-            일반 스마트폰 사진첩에 시간표를 찍어 두면 다른 일상 사진이 쌓일수록 시간표가 뒤로 밀려 찾기 어렵습니다.
-            버스첩은 <strong>내가 기억하기 쉬운 정류장 이름별로 시간표 사진만 따로 모아</strong> 두기 때문에 언제든 바로 확인할 수 있습니다.
-          </p>
-        </article>
-
-        <article class="guide-card">
-          <h3 class="guide-card-title">3단계 초간단 사용법</h3>
-          <ol class="guide-steps">
-            <li><strong>사진 찍거나 앨범에서 등록</strong>: 정류장에서 바로 찍거나 저장해 둔 시간표 사진을 고릅니다.</li>
-            <li><strong>정류장 이름·버스번호 애칭 정하기</strong>: "집앞 정류장", "271번 평일"처럼 외우기 쉬운 이름을 붙입니다.</li>
-            <li><strong>두 손가락으로 크게 보기 · 다시 찍기 · 가족 공유</strong>: 시간표를 확대해 보고, 바뀌면 다시 찍거나 가족에게 공유할 수 있습니다.</li>
-          </ol>
-        </article>
-
-        <article class="guide-card">
-          <h3 class="guide-card-title">가족 공유 및 휴대폰 교체 주의사항</h3>
-          <p class="guide-card-body">
-            <strong>가족·부부 지메일 공유</strong>를 쓰면 받는 분은 구글 로그인 후 수락만 눌러 정류장을 바로 받을 수 있습니다.
-            휴대폰을 바꾸실 때는 먼저 <strong>구글 로그인 백업</strong>을 켜 두시고, <strong>기존 휴대폰에서 정류장이나 계정을 삭제하지 마세요.</strong>
-            새 휴대폰에서 같은 구글 아이디로 로그인하면 시간표가 자동으로 복원됩니다.
-          </p>
-        </article>
-
-        <article class="guide-card">
-          <h3 class="guide-card-title">자주 묻는 질문 (FAQ)</h3>
-          <div class="guide-faq-list">
-            <details class="guide-faq-item">
-              <summary>인터넷(데이터)이 안 터지는 시골에서도 볼 수 있나요?</summary>
-              <p class="guide-faq-answer">
-                네. 저장된 정류장과 시간표 사진은 이 기기 안에 보관되므로 데이터가 약하거나 오프라인 상태에서도 바로 열어볼 수 있습니다.
-              </p>
-            </details>
-            <details class="guide-faq-item">
-              <summary>구글 로그인을 꼭 해야 하나요?</summary>
-              <p class="guide-faq-answer">
-                아니요. 로그인 없이 바로 사용하실 수 있습니다. 휴대폰 교체 백업이나 지메일 정류장 공유가 필요할 때만 선택해서 로그인하시면 됩니다.
-              </p>
-            </details>
-            <details class="guide-faq-item">
-              <summary>요금이나 광고가 있나요?</summary>
-              <p class="guide-faq-answer">
-                버스첩은 광고나 유료 결제가 전혀 없는 100% 무료 서비스입니다.
-              </p>
-            </details>
-          </div>
-        </article>
-
-        <button
-          type="button"
-          id="btn-back-from-service-guide"
-          class="big-btn back-btn back-btn-bottom"
-        >
-          ← 정류장 리스트 보기
-        </button>
-
-        <div class="guide-update-section">
-          <button type="button" id="btn-check-app-update" class="big-btn secondary guide-update-btn">
-            현재 <span data-build-label>빌드 -</span> · 최신 버전 확인
-          </button>
-          <button type="button" id="btn-force-clear-cache" class="big-btn ghost guide-update-btn">
-            강제 캐시 비우기
-          </button>
-          <p id="guide-app-update-status" class="guide-app-update-status" hidden aria-live="polite"></p>
-        </div>
-
-        <div class="guide-reset-section">
-          <button type="button" id="btn-open-reset-device" class="guide-reset-link">
-            이 기기 데이터 초기화
-          </button>
         </div>
       </section>
 
@@ -709,22 +604,6 @@
       <p id="bus-share-hint-body" class="dialog-help"></p>
       <div class="dialog-actions">
         <button type="button" id="bus-share-hint-ok" class="big-btn primary">확인</button>
-      </div>
-    </dialog>
-
-    <dialog
-      id="device-reset-dialog"
-      class="add-time-dialog bus-share-hint-dialog"
-      aria-labelledby="device-reset-title"
-      aria-describedby="device-reset-body"
-    >
-      <h2 id="device-reset-title" class="bus-share-hint-title">이 기기 데이터를 모두 지울까요?</h2>
-      <p id="device-reset-body" class="dialog-help">
-        정류장 목록, 시간표 사진, 오프라인 캐시와 앱 설정이 한 번에 삭제됩니다.
-      </p>
-      <div class="dialog-actions">
-        <button type="button" id="btn-cancel-reset-device" class="big-btn ghost">취소</button>
-        <button type="button" id="btn-confirm-reset-device" class="big-btn danger-solid">모두 초기화</button>
       </div>
     </dialog>
 

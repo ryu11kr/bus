@@ -21,6 +21,7 @@ const EVENT_THROTTLE_MS = 60 * 1000;
 const CORE_SHELL_ASSETS = [
   "./",
   "./index.html",
+  "./guide.html",
   "./css/styles.css",
   "./css/base.css",
   "./css/list.css",
@@ -31,6 +32,7 @@ const CORE_SHELL_ASSETS = [
   "./js/bus-history.js",
   "./js/bus-guide.js",
   "./js/bus-detail.js",
+  "./js/guide.js",
   "./js/app-updater.js",
 ];
 

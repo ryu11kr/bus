@@ -22,7 +22,7 @@
     { "source": "/stop/:path*", "destination": "/index.html" },
     { "source": "/l/:token", "destination": "/index.html" },
     { "source": "/share", "destination": "/index.html" },
-    { "source": "/guide", "destination": "/index.html" }
+    { "source": "/guide", "destination": "/guide.html" }
   ],
   "headers": [
     {
@@ -43,6 +43,10 @@
     },
     {
       "source": "/index.html",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache, must-revalidate" }]
+    },
+    {
+      "source": "/guide.html",
       "headers": [{ "key": "Cache-Control", "value": "no-cache, must-revalidate" }]
     },
     {

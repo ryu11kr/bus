@@ -1,3 +1,8 @@
 .pwa-build-state.json
 .cursor/
 cloud-sync.runtime.json
+
+.env
+.env.*
+!.env.example
+.dev.vars

@@ -503,8 +503,20 @@ export function scheduleCloudPush(client, userId, delayMs = 1500) {
   }, delayMs);
 }
 
-export async function runFullCloudSync(client, userId) {
+const FULL_PULL_COOLDOWN_MS = 5 * 60 * 1000;
+let lastPullUserId = null;
+let lastPullAt = 0;
+
+export async function runFullCloudSync(client, userId, { force = false } = {}) {
   if (syncInFlight) return syncInFlight;
+  if (
+    !force &&
+    userId &&
+    lastPullUserId === userId &&
+    Date.now() - lastPullAt < FULL_PULL_COOLDOWN_MS
+  ) {
+    return true;
+  }
   syncInFlight = (async () => {
     if (!navigator.onLine) {
       setSyncStatus("오프라인입니다. 이 기기 데이터만 보여 줍니다.");
@@ -514,6 +526,8 @@ export async function runFullCloudSync(client, userId) {
     try {
       const merged = await pullAndMergeCloudState(client, userId);
       if (merged === false) return false;
+      lastPullUserId = userId;
+      lastPullAt = Date.now();
       setSyncStatus("시간표를 안전하게 보관중입니다.");
       return true;
     } catch (error) {

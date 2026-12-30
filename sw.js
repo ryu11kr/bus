@@ -9,6 +9,11 @@ const PRECACHE_ASSETS = [
   "./index.html",
   "./offline.html",
   "./css/styles.css",
+  "./css/base.css",
+  "./css/list.css",
+  "./css/cloud.css",
+  "./css/detail.css",
+  "./css/guide.css",
   "./js/stop-photos.js",
   "./js/bus-routes.js",
   "./js/bus-local-store.js",
@@ -18,6 +23,9 @@ const PRECACHE_ASSETS = [
   "./js/photo-viewer.js",
   "./js/stop-store.js",
   "./js/link-share.js",
+  "./js/bus-history.js",
+  "./js/bus-guide.js",
+  "./js/bus-detail.js",
   "./js/app.js",
   "./js/bus-pwa-install.js",
   "./js/cloud-sync.js",
@@ -177,7 +185,7 @@ async function networkFirst(request) {
   const name = await resolveCacheName(false);
   const cache = await caches.open(name);
   try {
-    const fresh = await fetch(request, { cache: "no-cache" });
+    const fresh = await fetch(request, { cache: "no-store" });
     if (fresh && fresh.ok && fresh.type === "basic") {
       cache.put(request, fresh.clone()).catch(() => {});
     }

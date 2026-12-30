@@ -14,10 +14,27 @@ const VERSION_URL = "./version.json";
 const DISMISSED_BUILD_KEY = "bus_dismissed_build";
 const UPDATE_TARGET_BUILD_KEY = "bus_update_target_build";
 const LAST_CHECK_AT_KEY = "bus_last_update_check_at";
+const LAST_BOOT_BUILD_KEY = "bus_last_boot_build";
 const LOCAL_POLL_INTERVAL_MS = 3 * 1000;
 const PROD_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const EVENT_THROTTLE_MS = 60 * 1000;
+const CORE_SHELL_ASSETS = [
+  "./",
+  "./index.html",
+  "./css/styles.css",
+  "./css/base.css",
+  "./css/list.css",
+  "./css/cloud.css",
+  "./css/detail.css",
+  "./css/guide.css",
+  "./js/app.js",
+  "./js/bus-history.js",
+  "./js/bus-guide.js",
+  "./js/bus-detail.js",
+  "./js/app-updater.js",
+];
 
-let loadedBuild = null;
+let loadedBuild = readStoredBuild(LAST_BOOT_BUILD_KEY);
 let latestKnownBuild = null;
 let dismissedBuild = readStoredBuild(DISMISSED_BUILD_KEY);
 let swRegistration = null;
@@ -26,6 +43,7 @@ let reloadRequestedByUser = false;
 let isReloading = false;
 let checkInFlight = false;
 let pollTimer = null;
+let lastEventCheckAt = 0;
 
 /** @type {() => boolean} */
 let isBusyGuard = () => false;
@@ -151,11 +169,48 @@ function showUpdateCompleteModal(completedBuild) {
   closeBtn.addEventListener("click", onClose);
 }
 
-function triggerReloadOnce() {
+async function resetCachesAndReload() {
   if (isReloading) return;
   isReloading = true;
   persistBusScrollForReload();
-  window.location.reload();
+
+  try {
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((key) => caches.delete(key)));
+    }
+  } catch {
+    /* ignore */
+  }
+
+  try {
+    if ("serviceWorker" in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((reg) => reg.unregister()));
+    }
+  } catch {
+    /* ignore */
+  }
+
+  try {
+    await Promise.allSettled(
+      CORE_SHELL_ASSETS.map((url) => fetch(url, { cache: "reload" }))
+    );
+  } catch {
+    /* ignore */
+  }
+
+  const nextUrl = new URL(window.location.href);
+  nextUrl.searchParams.set("_upd", String(Date.now()));
+  window.location.replace(nextUrl.toString());
+}
+
+function triggerReloadOnce() {
+  void resetCachesAndReload();
+}
+
+export async function forceClearCacheAndReload() {
+  await resetCachesAndReload();
 }
 
 export async function applyUpdate() {
@@ -320,20 +375,45 @@ export async function initAppUpdater(opts = {}) {
     });
   }
 
-  // 1. Capture loadedBuild strictly from version.json (null on failure)
-  const initialBuild = await fetchBuildVersion();
-  if (initialBuild !== null) {
-    writeLastCheckAt();
-    loadedBuild = initialBuild;
-    latestKnownBuild = initialBuild;
+  if (loadedBuild !== null) {
     updateBuildBadges(loadedBuild);
+  }
 
-    const pendingTarget = readStoredBuild(UPDATE_TARGET_BUILD_KEY);
-    if (pendingTarget !== null && loadedBuild >= pendingTarget) {
-      writeStoredBuild(UPDATE_TARGET_BUILD_KEY, null);
-      writeStoredBuild(DISMISSED_BUILD_KEY, null);
-      dismissedBuild = null;
-      showUpdateCompleteModal(loadedBuild);
+  try {
+    const cleanUrl = new URL(window.location.href);
+    if (cleanUrl.searchParams.has("_upd")) {
+      cleanUrl.searchParams.delete("_upd");
+      window.history.replaceState(window.history.state, document.title, cleanUrl.toString());
+    }
+  } catch {
+    /* ignore */
+  }
+
+  const forceClearBtn = document.getElementById("btn-force-clear-cache");
+  if (forceClearBtn) {
+    forceClearBtn.addEventListener("click", () => {
+      forceClearBtn.disabled = true;
+      void forceClearCacheAndReload();
+    });
+  }
+
+  // 1. Capture loadedBuild strictly from version.json (null on failure)
+  if (shouldRunAutoCheck()) {
+    const initialBuild = await fetchBuildVersion();
+    if (initialBuild !== null) {
+      writeLastCheckAt();
+      loadedBuild = initialBuild;
+      latestKnownBuild = initialBuild;
+      writeStoredBuild(LAST_BOOT_BUILD_KEY, loadedBuild);
+      updateBuildBadges(loadedBuild);
+
+      const pendingTarget = readStoredBuild(UPDATE_TARGET_BUILD_KEY);
+      if (pendingTarget !== null && loadedBuild >= pendingTarget) {
+        writeStoredBuild(UPDATE_TARGET_BUILD_KEY, null);
+        writeStoredBuild(DISMISSED_BUILD_KEY, null);
+        dismissedBuild = null;
+        showUpdateCompleteModal(loadedBuild);
+      }
     }
   }
 
@@ -357,15 +437,21 @@ export async function initAppUpdater(opts = {}) {
     }
   }
 
-  // 3. Re-check on tab resume / online (24h gate in production, 3s polling in local dev)
+  // 3. Re-check on tab resume / online (24h gate in production, 60s event throttle, 3s polling in local dev)
   const triggerCheck = () => {
     if (document.visibilityState !== "visible") return;
+    const now = Date.now();
+    if (!isLocalDevHost() && now - lastEventCheckAt < EVENT_THROTTLE_MS) return;
     if (!shouldRunAutoCheck()) return;
+    lastEventCheckAt = now;
     checkForUpdates().catch(() => {});
   };
   document.addEventListener("visibilitychange", triggerCheck);
   window.addEventListener("online", () => {
+    const now = Date.now();
+    if (!isLocalDevHost() && now - lastEventCheckAt < EVENT_THROTTLE_MS) return;
     if (!shouldRunAutoCheck()) return;
+    lastEventCheckAt = now;
     checkForUpdates().catch(() => {});
   });
 

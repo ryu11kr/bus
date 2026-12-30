@@ -361,9 +361,13 @@ async function initGoogleAuthUi(client, cfg) {
   });
 
   let renderSerial = 0;
+  let lastRenderedUserId = undefined;
 
   /** @param {import("@supabase/supabase-js").Session | null} session */
   async function renderSession(session) {
+    const nextUserId = session?.user?.id || null;
+    if (nextUserId === lastRenderedUserId) return;
+    lastRenderedUserId = nextUserId;
     const ticket = ++renderSerial;
     const signedIn = Boolean(session?.user);
     cloudSessionSignedIn = signedIn;
@@ -502,6 +506,9 @@ async function initGoogleAuthUi(client, cfg) {
     }
   });
 
+  let lastForegroundSync = 0;
+  const FOREGROUND_GATE_MS = 60 * 1000;
+
   async function refreshSessionFromStorage() {
     const { data, error } = await client.auth.getSession();
     if (error) return;
@@ -513,16 +520,18 @@ async function initGoogleAuthUi(client, cfg) {
   }
 
   window.addEventListener("pageshow", () => {
+    const now = Date.now();
+    if (now - lastForegroundSync < FOREGROUND_GATE_MS) return;
+    lastForegroundSync = now;
     refreshSessionFromStorage().catch(() => {});
   });
-  let lastForegroundSync = 0;
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
+    const now = Date.now();
+    if (now - lastForegroundSync < FOREGROUND_GATE_MS) return;
+    lastForegroundSync = now;
     refreshSessionFromStorage().catch(() => {});
     if (!cfg.enabled) return;
-    const now = Date.now();
-    if (now - lastForegroundSync < 2500) return;
-    lastForegroundSync = now;
     client.auth.getSession().then(({ data: sessionData }) => {
       const userId = sessionData.session?.user?.id;
       if (!userId) return;

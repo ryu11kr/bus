@@ -1,0 +1,148 @@
+/* 서비스 안내 뷰 */
+.service-guide-btn {
+  margin-top: 0.15rem;
+}
+
+.view-service-guide {
+  padding: 1.25rem 1.05rem;
+  border-radius: 18px;
+  border: 1.5px solid var(--brand-tint-border);
+  background: var(--bg-raised);
+}
+
+.view-service-guide[hidden] {
+  display: none;
+}
+
+.service-guide-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.service-guide-hero-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  border: 1.5px solid var(--brand-tint-border);
+  object-fit: cover;
+}
+
+.service-guide-heading {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.service-guide-lede {
+  margin: 0 0 1.1rem;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.guide-card {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border-radius: 14px;
+  border: 1.5px solid var(--brand-tint-border);
+  background: #fff;
+}
+
+.guide-card--tint {
+  background: var(--brand-tint);
+}
+
+.guide-card-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--brand-ink);
+}
+
+.guide-card-body {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.6;
+}
+
+.guide-steps {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.55rem;
+  font-size: 1.02rem;
+  line-height: 1.55;
+}
+
+.guide-faq-list {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.guide-faq-item {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  padding: 0.7rem 0.85rem;
+}
+
+.guide-faq-item summary {
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.45;
+}
+
+.guide-faq-answer {
+  margin: 0.55rem 0 0;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.guide-update-section {
+  margin-top: 1.25rem;
+  text-align: center;
+}
+
+.guide-update-btn {
+  width: 100%;
+  min-height: 44px;
+}
+
+.guide-app-update-status {
+  margin: 0.5rem 0 0;
+  font-size: 0.92rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.guide-reset-section {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+
+.guide-reset-link {
+  border: 0;
+  background: transparent;
+  padding: 0.45rem 0.65rem;
+  color: var(--danger);
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.big-btn.danger-solid {
+  background: var(--danger);
+  color: #fff;
+  border-color: #9f1239;
+}
